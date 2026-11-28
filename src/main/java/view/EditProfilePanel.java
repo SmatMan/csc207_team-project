@@ -9,6 +9,7 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
@@ -93,6 +94,12 @@ public class EditProfilePanel extends JPanel implements EditProfileViewModelList
 
         deleteButton = Styles.clickable(new JButton("Delete profile"));
         deleteButton.addActionListener(evt -> {
+            final int choice = JOptionPane.showConfirmDialog(this,
+                    "Delete \"" + loadedProfileName + "\"? This can't be undone.",
+                    "Delete profile", JOptionPane.YES_NO_OPTION);
+            if (choice != JOptionPane.YES_OPTION) {
+                return;
+            }
             editProfileController.deleteProfile(loadedProfileName);
             editProfileController.listProfiles();
         });

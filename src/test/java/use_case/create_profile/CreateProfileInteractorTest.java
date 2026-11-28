@@ -61,7 +61,7 @@ class CreateProfileInteractorTest {
     // Select Egg in both A and B.
     // The catalogue lists it in both categories, so the submission is valid.
     @Test
-    void sameIngredientMaySelectedUnderTwoDifferentCategoriesIfCatalogueAllowsIt() {
+    void sameIngredientMayBeSelectedUnderTwoDifferentCategoriesIfCatalogueAllowsIt() {
         final List<Intolerance> catalogueWithOverlap = List.of(
                 new Intolerance("A", List.of(new Ingredient("Egg"))),
                 new Intolerance("B", List.of(new Ingredient("Egg"))));
