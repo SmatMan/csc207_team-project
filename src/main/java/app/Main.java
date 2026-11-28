@@ -38,9 +38,8 @@ public class Main {
             application.setVisible(true);
         });
 
-        Ingredient egg = new Ingredient("egg");
-        ArrayList<Ingredient> ingredientlist = new ArrayList<>();
-        ingredientlist.add(egg);
-        ApiCall.MakeAPICall(ingredientlist);
+
+
+
     }
 }
