@@ -4,9 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Holds the current state for the Create Profile tab and a list of listeners.
- * When the presenter changes the state, it calls notifyStateChanged() and every
- * listener (the panel) refreshes. It has no Swing in it, so it stays in this layer.
+ * Holds the Profile tab's state. The presenter calls {@code notifyStateChanged()}
+ * after updating it so the panel can refresh.
  */
 public class CreateProfileViewModel {
 

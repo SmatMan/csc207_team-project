@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The two bundled data files must agree: every food on the Restrictions tab
- * must be something the user can add on the Ingredients tab.
+ * Checks that every ingredient in the bundled intolerance catalogue also appears
+ * in the catalogue used by the Ingredients tab.
  */
 class CatalogueConsistencyTest {
 

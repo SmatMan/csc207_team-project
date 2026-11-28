@@ -1,13 +1,12 @@
 package interface_adapter.create_profile;
 
 /**
- * Implemented by anything that wants to hear when the Create Profile state changes.
- * The panel is the one listener today.
+ * Receives updates when the Profile tab's state changes.
  */
 public interface CreateProfileViewModelListener {
 
     /**
-     * Called after the state changes. Read the view model's state to see what changed.
+     * Called after the presenter updates the state. Read the latest values from the view model.
      */
     void stateChanged();
 }

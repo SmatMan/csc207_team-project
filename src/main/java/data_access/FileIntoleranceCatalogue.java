@@ -11,28 +11,27 @@ import org.json.JSONObject;
 
 import entity.Ingredient;
 import entity.Intolerance;
-import use_case.create_profile.IntoleranceCatalogue;
+import use_case.profile_shared.IntoleranceCatalogue;
 
 /**
- * Reads the catalogue of intolerance categories from a JSON file bundled with the app.
+ * Loads intolerance categories from the JSON file bundled with the app.
  *
- * <p>NOTE: the bundled catalogue (restrictions.json) is a placeholder. Its categories and
- * ingredients will be expanded or trimmed to match the ingredient list produced by the
- * Spoonacular API calls (use case 2).</p>
+ * <p>The categories and ingredients in {@code restrictions.json} are temporary.
+ * Use case 2 will match them to the Spoonacular ingredient list.</p>
  */
 public class FileIntoleranceCatalogue implements IntoleranceCatalogue {
 
     private final List<Intolerance> intolerances = new ArrayList<>();
 
     /**
-     * Reads the whole catalogue once, at startup. After that it only hands back the list.
+     * Loads the catalogue at startup and keeps the list for later requests.
      * @param catalogueResource classpath path of the catalogue, e.g. "/restrictions.json"
      * @throws RuntimeException if the resource is missing or invalid
      */
     public FileIntoleranceCatalogue(String catalogueResource) {
         final JSONObject catalogue = readResource(catalogueResource);
-        // Only the "intolerances" array matters. The file also has a "presets" array
-        // from the old diet-preset feature, and we skip it.
+        // Read the "intolerances" array.
+        // The "presets" array is left over from the old diet feature.
         final JSONArray intoleranceArray = catalogue.getJSONArray("intolerances");
         for (int i = 0; i < intoleranceArray.length(); i++) {
             final JSONObject intolerance = intoleranceArray.getJSONObject(i);
@@ -50,8 +49,8 @@ public class FileIntoleranceCatalogue implements IntoleranceCatalogue {
         return intolerances;
     }
 
-    // Loads a file from the classpath and parses it. Any failure throws a RuntimeException.
-    // That fits here. A missing or broken catalogue is a setup mistake, and no user input can cause it.
+    // A missing or malformed classpath file throws a RuntimeException.
+    // The catalogue is bundled with the app, so this failure points to its setup.
     private static JSONObject readResource(String resource) {
         try (InputStream in = FileIntoleranceCatalogue.class.getResourceAsStream(resource)) {
             if (in == null) {

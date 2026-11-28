@@ -1,11 +1,10 @@
 package interface_adapter.create_profile;
 
 import use_case.create_profile.CreateProfileOutputBoundary;
-import use_case.create_profile.CreateProfileOutputData;
+import use_case.profile_shared.ProfileResultData;
 
 /**
- * Turns the interactor's result into state the view can read. Each method updates the
- * state, then tells the view model to notify its listeners so the screen refreshes.
+ * Updates the view model with the creation result and notifies its listeners.
  */
 public class CreateProfilePresenter implements CreateProfileOutputBoundary {
 
@@ -16,10 +15,10 @@ public class CreateProfilePresenter implements CreateProfileOutputBoundary {
     }
 
     @Override
-    public void prepareSuccessView(CreateProfileOutputData outputData) {
+    public void prepareSuccessView(ProfileResultData outputData) {
         final CreateProfileState state = createProfileViewModel.getState();
         state.setCreatedProfileName(outputData.getProfileName());
-        // Clear any old error so the view shows the success message.
+        // Clear the previous error so the new confirmation can show.
         state.setError(null);
         createProfileViewModel.notifyStateChanged();
     }

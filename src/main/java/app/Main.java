@@ -8,30 +8,32 @@ import javax.swing.SwingUtilities;
 import view.theme.Theme;
 
 /**
- * Entry point of Leftasty. Builds and shows window.
+ * Starts Leftasty and opens its main window.
  */
 public class Main {
 
     public static void main(String[] args) {
-        // must run before any Swing components are created
+        // Set the look and feel before creating any Swing components.
         Theme.install();
 
-        // not thread safe, all UI work must happen here
+        // Build and show the UI on Swing's event dispatch thread.
         SwingUtilities.invokeLater(() -> {
             final JFrame application = new AppBuilder()
                     .addPantryView()
                     .addAddIngredientView()
                     .addCreateProfileView()
+                    .addEditProfileView()
                     .addSidebarView()
                     .addRecipesPlaceholderView()
                     .addPantryUseCases()
                     .addSearchIngredientsUseCase()
                     .addCreateProfileUseCase()
+                    .addEditProfileUseCase()
                     .build();
 
             application.setSize(1100, 720);
             application.setMinimumSize(new Dimension(800, 520));
-            application.setLocationRelativeTo(null); // centre on screen
+            application.setLocationRelativeTo(null); // Centre the window on the screen.
             application.setVisible(true);
         });
     }
