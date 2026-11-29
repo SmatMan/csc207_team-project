@@ -50,7 +50,7 @@ public class Recipe {
     public String getImage() { return imageURL; }
     public int getReadyInMinutes() { return readyInMinutes; }
     public List<String> getInstructions() { return instructions; }
-    public List<String> getDiet() {return diets;}
+    public List<String> getDiets() {return diets;}
     public List<Ingredient> getIngredients() { return ingredients; }
     public List<Ingredient> getMissingIngredients() { return missingIngredients; }
     public List<Ingredient> getUsedIngredients() { return usedIngredients; }

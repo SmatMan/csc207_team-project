@@ -1,5 +1,5 @@
 //This file is for the API call to our Spoonocular APi that will fetch recipes based on the ingredients that we have
-package API;
+package use_case.API;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -126,7 +126,7 @@ public class ApiCall {
             recipeArray.add(new Recipe(id, title, image, readyInMinutes, diet,
                     ingredients, missed, used, instructions));
         }
-        System.out.println(recipeArray);
+
         return recipeArray;
     }
 

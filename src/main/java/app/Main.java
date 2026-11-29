@@ -1,13 +1,10 @@
 package app;
 
 import java.awt.Dimension;
-import java.util.ArrayList;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
-import API.ApiCall;
-import entity.Ingredient;
 import view.theme.Theme;
 
 /**
