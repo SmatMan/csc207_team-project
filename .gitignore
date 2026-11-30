@@ -42,3 +42,5 @@ references/
 ### Local user data ###
 profile.json
 pantry.json
+
+.idea/
