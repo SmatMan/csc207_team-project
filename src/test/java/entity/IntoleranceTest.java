@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class IntoleranceTest {
 
-    // The getters return exactly what we put in, in the same order.
+    // Check that the getters preserve the supplied values and their order.
     @Test
     void storesNameAndIngredients() {
         final Intolerance dairy = new Intolerance("Dairy", List.of(new Ingredient("Milk"), new Ingredient("Butter")));
@@ -18,27 +18,27 @@ class IntoleranceTest {
         assertEquals(List.of(new Ingredient("Milk"), new Ingredient("Butter")), dairy.getIngredients());
     }
 
-    // Spaces alone don't count as a name.
+    // Reject a name made up of spaces.
     @Test
     void rejectsBlankName() {
         assertThrows(IllegalArgumentException.class,
                 () -> new Intolerance("  ", List.of(new Ingredient("Milk"))));
     }
 
-    // A category with nothing under it makes no sense, so the constructor refuses it.
+    // Reject a category with an empty ingredient list.
     @Test
     void rejectsEmptyIngredientList() {
         assertThrows(IllegalArgumentException.class, () -> new Intolerance("Dairy", List.of()));
     }
 
-    // "Milk" and "milk" are the same ingredient, so listing both is a duplicate.
+    // Treat "Milk" and "milk" as duplicate ingredients.
     @Test
     void rejectsDuplicateIngredientsCaseInsensitively() {
         assertThrows(IllegalArgumentException.class,
                 () -> new Intolerance("Dairy", List.of(new Ingredient("Milk"), new Ingredient("milk"))));
     }
 
-    // Looking up "milk" finds "Milk".
+    // Look up "Milk" with a lowercase query.
     @Test
     void containsIsCaseInsensitive() {
         final Intolerance dairy = new Intolerance("Dairy", List.of(new Ingredient("Milk")));

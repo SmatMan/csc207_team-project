@@ -1,9 +1,8 @@
 package interface_adapter.create_profile;
 
 /**
- * What the Create Profile view reads: the name of the profile just created, and an
- * error message. The view checks the error first, so a set error wins over an
- * older success.
+ * Holds the last created profile name and any error. The Profile tab displays
+ * the error first when both are present.
  */
 public class CreateProfileState {
 

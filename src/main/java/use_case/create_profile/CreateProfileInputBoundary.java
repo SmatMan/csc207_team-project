@@ -1,14 +1,15 @@
 package use_case.create_profile;
 
+import use_case.profile_shared.ProfileSubmissionData;
+
 /**
- * The door into the use case. The controller calls this, and the interactor is the
- * only class behind it.
+ * The controller calls this boundary to submit a new profile to the interactor.
  */
 public interface CreateProfileInputBoundary {
 
     /**
-     * Checks a submission and creates the profile if it passes.
+     * Validates the submission and saves the profile if it passes.
      * @param inputData the submitted name and category selections
      */
-    void execute(CreateProfileInputData inputData);
+    void execute(ProfileSubmissionData inputData);
 }

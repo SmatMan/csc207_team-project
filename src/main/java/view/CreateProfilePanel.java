@@ -1,37 +1,30 @@
 package view;
 
 import java.awt.BorderLayout;
-import java.awt.Component;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 
-import entity.Ingredient;
-import entity.Intolerance;
+import interface_adapter.IntoleranceOption;
 import interface_adapter.create_profile.CreateProfileController;
 import interface_adapter.create_profile.CreateProfileState;
 import interface_adapter.create_profile.CreateProfileViewModel;
 import interface_adapter.create_profile.CreateProfileViewModelListener;
-import use_case.create_profile.IntoleranceInputData;
+import view.components.IntoleranceChecklist;
 import view.theme.Styles;
 import view.theme.Theme;
 import view.theme.Theme.Weight;
 
 /**
- * The Profile tab. The user types a name, ticks the ingredients to exclude (grouped by
- * category), and presses Create profile. The panel shows the result in a message label
- * under the list.
+ * Lets the user name a profile and tick the ingredients to exclude. After
+ * submission, the result appears below the checklist.
  */
 public class CreateProfilePanel extends JPanel implements CreateProfileViewModelListener {
 
@@ -40,20 +33,15 @@ public class CreateProfilePanel extends JPanel implements CreateProfileViewModel
 
     private final JTextField nameField = new JTextField();
     private final JLabel categoriesLabel = new JLabel("Tick anything you can't or won't eat");
-    private final JPanel categories = Styles.card(new JPanel());
+    private final IntoleranceChecklist checklist = new IntoleranceChecklist();
     private final JLabel messageLabel = new JLabel();
-    // Remembers every checkbox by category name, so submit() can read them back later.
-    private final Map<String, List<JCheckBox>> checkboxesByCategory = new LinkedHashMap<>();
 
     public CreateProfilePanel(CreateProfileViewModel createProfileViewModel) {
         super(new BorderLayout(0, Theme.GAP_S));
         this.createProfileViewModel = createProfileViewModel;
-        // Register as a listener so the presenter can reach us through the view model.
+        // Listen for the result of a profile submission.
         this.createProfileViewModel.addListener(this);
         setOpaque(false);
-
-        // The category list scrolls vertically. The checkboxes are added later, in buildCategories.
-        categories.setLayout(new BoxLayout(categories, BoxLayout.Y_AXIS));
 
         categoriesLabel.setFont(Theme.font(Weight.MEDIUM, Theme.SIZE_CAPTION));
         categoriesLabel.setForeground(Theme.TEXT_MUTED);
@@ -61,7 +49,7 @@ public class CreateProfilePanel extends JPanel implements CreateProfileViewModel
         final JPanel categoriesHolder = new JPanel(new BorderLayout(0, Theme.GAP_XS));
         categoriesHolder.setOpaque(false);
         categoriesHolder.add(categoriesLabel, BorderLayout.NORTH);
-        categoriesHolder.add(categories, BorderLayout.CENTER);
+        categoriesHolder.add(checklist, BorderLayout.CENTER);
 
         final JScrollPane scrollPane = new JScrollPane(categoriesHolder);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -72,12 +60,12 @@ public class CreateProfilePanel extends JPanel implements CreateProfileViewModel
         final JButton createButton = Styles.clickable(Styles.primaryButton(new JButton("Create profile")));
         createButton.addActionListener(evt -> submit());
 
-        // The message label stays hidden until the first result comes back.
+        // Show the message label once the first result arrives.
         messageLabel.setFont(Theme.font(Weight.MEDIUM, Theme.SIZE_CAPTION));
         messageLabel.setForeground(Theme.PRIMARY_HOVER);
         messageLabel.setVisible(false);
 
-        // Layout: name field on top, category list in the middle, message and button at the bottom.
+        // Put the name above the checklist and the message and button below it.
         final JPanel top = new JPanel(new BorderLayout(0, Theme.GAP_XS));
         top.setOpaque(false);
         final JLabel nameLabel = new JLabel("Profile name");
@@ -97,75 +85,38 @@ public class CreateProfilePanel extends JPanel implements CreateProfileViewModel
     }
 
     /**
-     * Gives the panel its controller. AppBuilder calls this once, after the controller exists.
-     * It also builds the checklist, because the controller is what supplies the categories.
+     * AppBuilder attaches the controller once it is ready. The panel then builds
+     * its checklist from the controller's catalogue options.
      * @param createProfileController the controller this panel submits to
      */
     public void setCreateProfileController(CreateProfileController createProfileController) {
         this.createProfileController = createProfileController;
-        buildCategories(createProfileController.getAvailableIntolerances());
+        final List<IntoleranceOption> available = createProfileController.getAvailableIntolerances();
+        checklist.build(available);
     }
 
-    // Clears the list and adds one section per category.
-    private void buildCategories(List<Intolerance> available) {
-        categories.removeAll();
-        checkboxesByCategory.clear();
-        for (Intolerance intolerance : available) {
-            categories.add(categorySection(intolerance));
-        }
-        // Swing needs both calls after the contents change, or the old layout stays on screen.
-        categories.revalidate();
-        categories.repaint();
-    }
-
-    // One section: a bold title, then a checkbox for each ingredient in the category.
-    private JPanel categorySection(Intolerance intolerance) {
-        final JLabel title = new JLabel(intolerance.getName());
-        title.setFont(Theme.font(Weight.SEMIBOLD, Theme.SIZE_BODY));
-        title.setForeground(Theme.TEXT);
-        title.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        final JPanel section = new JPanel();
-        section.setOpaque(false);
-        section.setLayout(new BoxLayout(section, BoxLayout.Y_AXIS));
-        section.setAlignmentX(Component.LEFT_ALIGNMENT);
-        section.add(title);
-
-        final List<JCheckBox> checkboxes = new ArrayList<>();
-        for (Ingredient ingredient : intolerance.getIngredients()) {
-            final JCheckBox checkBox = new JCheckBox(ingredient.getName());
-            checkBox.setOpaque(false);
-            checkBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-            checkboxes.add(checkBox);
-            section.add(checkBox);
-        }
-        checkboxesByCategory.put(intolerance.getName(), checkboxes);
-
-        section.add(Box.createVerticalStrut(Theme.GAP_S));
-        return section;
-    }
-
-    // Runs when the button is pressed. Collects the ticked ingredient names per category
-    // and sends them to the controller along with the name field's text.
+    // Read the name field and the checked ingredients.
+    // Send both to the controller when the user submits.
     private void submit() {
-        final List<IntoleranceInputData> intolerances = new ArrayList<>();
-        for (Map.Entry<String, List<JCheckBox>> entry : checkboxesByCategory.entrySet()) {
-            final List<String> selected = new ArrayList<>();
-            for (JCheckBox checkBox : entry.getValue()) {
-                if (checkBox.isSelected()) {
-                    selected.add(checkBox.getText());
-                }
-            }
-            // A category with nothing ticked is left out of the submission. That is not an error.
-            if (!selected.isEmpty()) {
-                intolerances.add(new IntoleranceInputData(entry.getKey(), selected));
+        final Map<String, List<String>> selections = checklist.collectSelections();
+
+        // A profile with no exclusions is valid.
+        // An empty checklist can also mean the user missed the boxes.
+        // Ask for confirmation before saving it (see docs/profile-use-case.md).
+        if (selections.isEmpty()) {
+            final int choice = JOptionPane.showConfirmDialog(this,
+                    "You haven't excluded any ingredients. Create this profile anyway?",
+                    "No restrictions selected", JOptionPane.YES_NO_OPTION);
+            if (choice != JOptionPane.YES_OPTION) {
+                return;
             }
         }
-        createProfileController.createProfile(nameField.getText(), intolerances);
+
+        createProfileController.createProfile(nameField.getText(), selections);
     }
 
-    // Called by the view model after the presenter updates the state.
-    // An error shows first. Otherwise a created name shows as a confirmation.
+    // Refresh the message after the presenter updates the state.
+    // Show an error first, or confirm the name that was saved.
     @Override
     public void stateChanged() {
         final CreateProfileState state = createProfileViewModel.getState();

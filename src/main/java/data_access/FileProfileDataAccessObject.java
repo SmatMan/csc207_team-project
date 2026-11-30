@@ -16,26 +16,34 @@ import entity.Ingredient;
 import entity.Intolerance;
 import entity.UserProfile;
 import use_case.create_profile.CreateProfileDataAccessInterface;
-import use_case.create_profile.ProfileStorageException;
+import use_case.delete_profile.DeleteProfileDataAccessInterface;
+import use_case.edit_profile.EditProfileDataAccessInterface;
+import use_case.list_profiles.ListProfilesDataAccessInterface;
+import use_case.profile_shared.ProfileStorageException;
 
 /**
- * Saves named profiles to one JSON file. The file is an object keyed by the lowercased
- * profile name, and each value holds that profile's name and categories. A copy of the
- * same data stays in memory, so a name check never has to read the file.
+ * Stores profiles in one JSON object keyed by lowercase name. Each entry holds
+ * the display name and intolerance categories. Name lookups use the in-memory map.
+ *
+ * <p>The create, edit, delete and list use cases each access this DAO through
+ * their own interface.</p>
  */
-public class FileCreateProfileDataAccessObject implements CreateProfileDataAccessInterface {
+public class FileProfileDataAccessObject implements CreateProfileDataAccessInterface,
+                                                     EditProfileDataAccessInterface,
+                                                     DeleteProfileDataAccessInterface,
+                                                     ListProfilesDataAccessInterface {
 
     private final File profilesFile;
     private final Map<String, UserProfile> profiles = new LinkedHashMap<>();
 
     /**
-     * Loads any profiles already saved at the given path.
+     * Reads any profiles already saved at this path.
      * @param profilesPath path of the file profiles are saved to
      * @throws RuntimeException if an existing file can't be read
      */
-    public FileCreateProfileDataAccessObject(String profilesPath) {
+    public FileProfileDataAccessObject(String profilesPath) {
         profilesFile = new File(profilesPath);
-        // length() is 0 for a missing file and for an empty one, so both start with an empty map.
+        // File.length() returns 0 for both a missing file and an empty file.
         if (profilesFile.length() > 0) {
             readProfiles();
         }
@@ -43,24 +51,72 @@ public class FileCreateProfileDataAccessObject implements CreateProfileDataAcces
 
     @Override
     public boolean saveIfNameAvailable(String normalizedName, UserProfile profile) throws ProfileStorageException {
-        // Taken name: return false and leave the file alone.
+        // Leave storage alone if the name is taken.
         if (profiles.containsKey(normalizedName)) {
             return false;
         }
-        // Add to memory first, then write the whole map to disk.
+        // Add the profile to the map before writing it to disk.
         profiles.put(normalizedName, profile);
         try {
             writeProfiles();
         }
         catch (IOException ex) {
-            // The write failed, so undo the add. Memory and disk stay in sync.
+            // Remove the new entry if the write fails.
             profiles.remove(normalizedName);
             throw new ProfileStorageException("Failed to save profile", ex);
         }
         return true;
     }
 
-    // Reads the file into the map. Only the constructor calls this.
+    @Override
+    public UserProfile getByNormalizedName(String normalizedName) {
+        return profiles.get(normalizedName);
+    }
+
+    @Override
+    public boolean replace(String normalizedName, UserProfile profile) throws ProfileStorageException {
+        if (!profiles.containsKey(normalizedName)) {
+            return false;
+        }
+        final UserProfile previous = profiles.put(normalizedName, profile);
+        try {
+            writeProfiles();
+        }
+        catch (IOException ex) {
+            // Put the original entry back if the write fails.
+            profiles.put(normalizedName, previous);
+            throw new ProfileStorageException("Failed to save profile", ex);
+        }
+        return true;
+    }
+
+    @Override
+    public List<String> listProfileNames() {
+        final List<String> names = new ArrayList<>();
+        for (UserProfile profile : profiles.values()) {
+            names.add(profile.getName());
+        }
+        return names;
+    }
+
+    @Override
+    public boolean deleteIfExists(String normalizedName) throws ProfileStorageException {
+        if (!profiles.containsKey(normalizedName)) {
+            return false;
+        }
+        final UserProfile removed = profiles.remove(normalizedName);
+        try {
+            writeProfiles();
+        }
+        catch (IOException ex) {
+            // Restore the deleted entry if the write fails.
+            profiles.put(normalizedName, removed);
+            throw new ProfileStorageException("Failed to delete profile", ex);
+        }
+        return true;
+    }
+
+    // The constructor uses this to populate the map from disk.
     private void readProfiles() {
         final JSONObject json;
         try {
@@ -74,7 +130,7 @@ public class FileCreateProfileDataAccessObject implements CreateProfileDataAcces
         }
     }
 
-    // Rewrites the whole file from the map. The 2 is the indent, so the file stays readable.
+    // Write the whole map with two-space indentation.
     private void writeProfiles() throws IOException {
         final JSONObject json = new JSONObject();
         for (Map.Entry<String, UserProfile> entry : profiles.entrySet()) {
@@ -83,8 +139,8 @@ public class FileCreateProfileDataAccessObject implements CreateProfileDataAcces
         Files.writeString(profilesFile.toPath(), json.toString(2), StandardCharsets.UTF_8);
     }
 
-    // Entity to JSON. The shape is {"name": ..., "intolerances": [{"name": ..., "ingredients": [...]}]}.
-    // toProfile below reads the same shape back.
+    // Store the profile name and an array of intolerance categories.
+    // Each category has a name and a list of ingredient names.
     private static JSONObject toJson(UserProfile profile) {
         final JSONObject json = new JSONObject();
         json.put("name", profile.getName());
@@ -103,8 +159,8 @@ public class FileCreateProfileDataAccessObject implements CreateProfileDataAcces
         return json;
     }
 
-    // JSON back to entity. Excluded ingredients are not stored on their own. The interactor
-    // excludes every ingredient in every category it saves, so rebuilding does the same.
+    // Restore the excluded ingredients from the saved categories.
+    // The interactors exclude every ingredient in those categories when saving.
     private static UserProfile toProfile(JSONObject json) {
         final List<Intolerance> intolerances = new ArrayList<>();
         final JSONArray intoleranceArray = json.getJSONArray("intolerances");

@@ -1,19 +1,20 @@
 package use_case.create_profile;
 
+import use_case.profile_shared.ProfileResultData;
+
 /**
- * Where the interactor sends its result. The presenter implements this, so the
- * interactor never knows what the screen looks like.
+ * The presenter receives the result of a create-profile submission through this boundary.
  */
 public interface CreateProfileOutputBoundary {
 
     /**
-     * Reports that the profile was created.
+     * Confirms that the profile was saved.
      * @param outputData the created profile's name
      */
-    void prepareSuccessView(CreateProfileOutputData outputData);
+    void prepareSuccessView(ProfileResultData outputData);
 
     /**
-     * Reports that the profile was not created.
+     * Passes the reason the profile could not be created to the presenter.
      * @param message the reason, written so the user can read it directly
      */
     void prepareFailView(String message);

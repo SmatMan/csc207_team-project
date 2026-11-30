@@ -13,24 +13,29 @@ import org.junit.jupiter.api.Test;
 import entity.Ingredient;
 import entity.Intolerance;
 import entity.UserProfile;
+import use_case.profile_shared.IntoleranceCatalogue;
+import use_case.profile_shared.IntoleranceInputData;
+import use_case.profile_shared.ProfileResultData;
+import use_case.profile_shared.ProfileStorageException;
+import use_case.profile_shared.ProfileSubmissionData;
 
 class CreateProfileInteractorTest {
 
-    // A small fixed catalogue. The lambda below works because IntoleranceCatalogue has one method.
+    // Use a fixed catalogue supplied through the IntoleranceCatalogue lambda.
     private static final List<Intolerance> CATALOGUE = List.of(
             new Intolerance("Dairy", List.of(new Ingredient("Milk"), new Ingredient("Butter"))),
             new Intolerance("Meat", List.of(new Ingredient("Beef"), new Ingredient("Chicken"))));
 
     private final IntoleranceCatalogue catalogue = () -> CATALOGUE;
 
-    // Happy path. Milk gets ticked and Butter doesn't, so only Milk ends up excluded.
+    // Tick Milk and leave Butter unchecked. The saved profile should exclude Milk only.
     @Test
     void createsProfileWithSelectedIngredientsExcluded() {
         final RecordingPresenter presenter = new RecordingPresenter();
         final FakeDataAccess dataAccess = new FakeDataAccess();
         final CreateProfileInputBoundary interactor = new CreateProfileInteractor(catalogue, dataAccess, presenter);
 
-        interactor.execute(new CreateProfileInputData("Home",
+        interactor.execute(new ProfileSubmissionData("Home",
                 List.of(new IntoleranceInputData("Dairy", List.of("Milk")))));
 
         assertEquals("Home", presenter.successData.getProfileName());
@@ -40,23 +45,23 @@ class CreateProfileInteractorTest {
         assertFalse(dataAccess.savedProfile.isExcluded(new Ingredient("Butter")));
     }
 
-    // A name with nothing ticked is still a valid profile.
+    // Accept a named profile with no ingredients checked.
     @Test
     void allowsNoIntolerances() {
         final RecordingPresenter presenter = new RecordingPresenter();
         final FakeDataAccess dataAccess = new FakeDataAccess();
         final CreateProfileInputBoundary interactor = new CreateProfileInteractor(catalogue, dataAccess, presenter);
 
-        interactor.execute(new CreateProfileInputData("Home", List.of()));
+        interactor.execute(new ProfileSubmissionData("Home", List.of()));
 
         assertEquals("Home", presenter.successData.getProfileName());
         assertTrue(dataAccess.savedProfile.getIntolerances().isEmpty());
     }
 
-    // Egg appears under both A and B in this catalogue. Selecting it under both is fine,
-    // because the overlap comes from the catalogue and not from the user.
+    // Select Egg in both A and B.
+    // The catalogue lists it in both categories, so the submission is valid.
     @Test
-    void sameIngredientMaySelectedUnderTwoDifferentCategoriesIfCatalogueAllowsIt() {
+    void sameIngredientMayBeSelectedUnderTwoDifferentCategoriesIfCatalogueAllowsIt() {
         final List<Intolerance> catalogueWithOverlap = List.of(
                 new Intolerance("A", List.of(new Ingredient("Egg"))),
                 new Intolerance("B", List.of(new Ingredient("Egg"))));
@@ -66,50 +71,50 @@ class CreateProfileInteractorTest {
         final CreateProfileInputBoundary interactor =
                 new CreateProfileInteractor(overlapCatalogue, dataAccess, presenter);
 
-        interactor.execute(new CreateProfileInputData("Home",
+        interactor.execute(new ProfileSubmissionData("Home",
                 List.of(new IntoleranceInputData("A", List.of("Egg")), new IntoleranceInputData("B", List.of("Egg")))));
 
         assertNull(presenter.failMessage);
         assertTrue(dataAccess.savedProfile.isExcluded(new Ingredient("Egg")));
     }
 
-    // Every rejection test below checks two things: the presenter got no success,
-    // and the data access was never asked to save.
+    // For validation failures, check that the presenter receives no success.
+    // Also check that the interactor skips the save.
     @Test
     void rejectsBlankName() {
         final RecordingPresenter presenter = new RecordingPresenter();
         final FakeDataAccess dataAccess = new FakeDataAccess();
         final CreateProfileInputBoundary interactor = new CreateProfileInteractor(catalogue, dataAccess, presenter);
 
-        interactor.execute(new CreateProfileInputData("   ", List.of()));
+        interactor.execute(new ProfileSubmissionData("   ", List.of()));
 
         assertNull(presenter.successData);
         assertEquals(true, presenter.failMessage != null);
         assertFalse(dataAccess.saveWasCalled);
     }
 
-    // Shellfish isn't in the catalogue.
+    // Submit Shellfish, which the fixture catalogue omits.
     @Test
     void rejectsUnknownCategory() {
         final RecordingPresenter presenter = new RecordingPresenter();
         final FakeDataAccess dataAccess = new FakeDataAccess();
         final CreateProfileInputBoundary interactor = new CreateProfileInteractor(catalogue, dataAccess, presenter);
 
-        interactor.execute(new CreateProfileInputData("Home",
+        interactor.execute(new ProfileSubmissionData("Home",
                 List.of(new IntoleranceInputData("Shellfish", List.of("Shrimp")))));
 
         assertNull(presenter.successData);
         assertFalse(dataAccess.saveWasCalled);
     }
 
-    // Dairy shows up twice in one submission.
+    // Submit Dairy twice to exercise the duplicate category check.
     @Test
     void rejectsDuplicateCategoryInSubmission() {
         final RecordingPresenter presenter = new RecordingPresenter();
         final FakeDataAccess dataAccess = new FakeDataAccess();
         final CreateProfileInputBoundary interactor = new CreateProfileInteractor(catalogue, dataAccess, presenter);
 
-        interactor.execute(new CreateProfileInputData("Home",
+        interactor.execute(new ProfileSubmissionData("Home",
                 List.of(new IntoleranceInputData("Dairy", List.of("Milk")),
                         new IntoleranceInputData("Dairy", List.of("Butter")))));
 
@@ -117,50 +122,50 @@ class CreateProfileInteractorTest {
         assertFalse(dataAccess.saveWasCalled);
     }
 
-    // A category submitted with no ingredients.
+    // Submit Dairy with an empty ingredient list.
     @Test
     void rejectsEmptyIngredientListForACategory() {
         final RecordingPresenter presenter = new RecordingPresenter();
         final FakeDataAccess dataAccess = new FakeDataAccess();
         final CreateProfileInputBoundary interactor = new CreateProfileInteractor(catalogue, dataAccess, presenter);
 
-        interactor.execute(new CreateProfileInputData("Home",
+        interactor.execute(new ProfileSubmissionData("Home",
                 List.of(new IntoleranceInputData("Dairy", List.of()))));
 
         assertNull(presenter.successData);
         assertFalse(dataAccess.saveWasCalled);
     }
 
-    // "Milk" and "milk" in the same category count as one ingredient twice.
+    // Submit "Milk" and "milk" together to check case-insensitive duplicate detection.
     @Test
     void rejectsDuplicateIngredientWithinOneCategoryCaseInsensitively() {
         final RecordingPresenter presenter = new RecordingPresenter();
         final FakeDataAccess dataAccess = new FakeDataAccess();
         final CreateProfileInputBoundary interactor = new CreateProfileInteractor(catalogue, dataAccess, presenter);
 
-        interactor.execute(new CreateProfileInputData("Home",
+        interactor.execute(new ProfileSubmissionData("Home",
                 List.of(new IntoleranceInputData("Dairy", List.of("Milk", "milk")))));
 
         assertNull(presenter.successData);
         assertFalse(dataAccess.saveWasCalled);
     }
 
-    // Beef belongs to Meat, so it can't go under Dairy.
+    // Submit Beef under Dairy even though the catalogue puts it under Meat.
     @Test
     void rejectsIngredientNotInTheSubmittedCategory() {
         final RecordingPresenter presenter = new RecordingPresenter();
         final FakeDataAccess dataAccess = new FakeDataAccess();
         final CreateProfileInputBoundary interactor = new CreateProfileInteractor(catalogue, dataAccess, presenter);
 
-        interactor.execute(new CreateProfileInputData("Home",
+        interactor.execute(new ProfileSubmissionData("Home",
                 List.of(new IntoleranceInputData("Dairy", List.of("Beef")))));
 
         assertNull(presenter.successData);
         assertFalse(dataAccess.saveWasCalled);
     }
 
-    // The data access says the name is taken. The save was called here (that is how the
-    // interactor finds out), and the message tells the user to pick another name.
+    // Storage reports the duplicate during the save attempt.
+    // The presenter should ask the user to pick a different name.
     @Test
     void duplicateNameProducesFailMessageAskingForAnotherName() {
         final RecordingPresenter presenter = new RecordingPresenter();
@@ -168,14 +173,14 @@ class CreateProfileInteractorTest {
         dataAccess.nameTaken = true;
         final CreateProfileInputBoundary interactor = new CreateProfileInteractor(catalogue, dataAccess, presenter);
 
-        interactor.execute(new CreateProfileInputData("Home", List.of()));
+        interactor.execute(new ProfileSubmissionData("Home", List.of()));
 
         assertNull(presenter.successData);
         assertTrue(dataAccess.saveWasCalled);
         assertEquals(true, presenter.failMessage.toLowerCase(Locale.ROOT).contains("name"));
     }
 
-    // The data access throws a storage error. The message tells the user to try again.
+    // A storage exception should produce a retry message.
     @Test
     void storageFailureProducesFailMessageAskingToTryAgain() {
         final RecordingPresenter presenter = new RecordingPresenter();
@@ -183,19 +188,19 @@ class CreateProfileInteractorTest {
         dataAccess.throwOnSave = true;
         final CreateProfileInputBoundary interactor = new CreateProfileInteractor(catalogue, dataAccess, presenter);
 
-        interactor.execute(new CreateProfileInputData("Home", List.of()));
+        interactor.execute(new ProfileSubmissionData("Home", List.of()));
 
         assertNull(presenter.successData);
         assertEquals(true, presenter.failMessage.toLowerCase(Locale.ROOT).contains("try"));
     }
 
-    // Fake presenter. It stores whatever the interactor sends so the tests can read it.
+    // The fake presenter records the result for assertions.
     private static final class RecordingPresenter implements CreateProfileOutputBoundary {
-        private CreateProfileOutputData successData;
+        private ProfileResultData successData;
         private String failMessage;
 
         @Override
-        public void prepareSuccessView(CreateProfileOutputData outputData) {
+        public void prepareSuccessView(ProfileResultData outputData) {
             this.successData = outputData;
         }
 
@@ -205,8 +210,8 @@ class CreateProfileInteractorTest {
         }
     }
 
-    // Fake data access. nameTaken and throwOnSave switch on the two failure paths.
-    // saveWasCalled and savedProfile let the tests see what the interactor did.
+    // nameTaken and throwOnSave simulate the two save failures.
+    // saveWasCalled and savedProfile record what was sent to storage.
     private static final class FakeDataAccess implements CreateProfileDataAccessInterface {
         private boolean nameTaken;
         private boolean throwOnSave;

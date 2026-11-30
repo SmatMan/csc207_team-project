@@ -1,26 +1,26 @@
-package use_case.create_profile;
+package use_case.profile_shared;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Everything the view submitted: the profile name and the selections made for it.
- * It carries raw strings and does no checking. The interactor does that.
+ * Holds the submitted name and selections for both create and edit. The values
+ * are stored as submitted so the use case can validate them.
  */
-public class CreateProfileInputData {
+public class ProfileSubmissionData {
 
     private final String profileName;
     private final List<IntoleranceInputData> intolerances;
 
     /**
-     * Packages up one profile-creation request.
+     * Captures the profile name and the selected categories and ingredients.
      * @param profileName the name the user typed
      * @param intolerances the categories selected, each with its selected ingredients
      */
-    public CreateProfileInputData(String profileName, List<IntoleranceInputData> intolerances) {
+    public ProfileSubmissionData(String profileName, List<IntoleranceInputData> intolerances) {
         this.profileName = profileName;
-        // Copy and lock the list so the view can't change it after submitting.
+        // Keep an immutable copy of the submitted categories.
         this.intolerances = Collections.unmodifiableList(new ArrayList<>(intolerances));
     }
 
