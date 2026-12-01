@@ -1,16 +1,16 @@
 package use_case.create_profile;
 
 import entity.UserProfile;
+import use_case.profile_shared.ProfileStorageException;
 
 /**
- * What the use case needs from storage. The interactor only sees this interface,
- * so it never knows whether profiles live in a file, a database or memory.
+ * Defines how the create-profile interactor saves a profile, regardless of where
+ * the profiles are stored.
  */
 public interface CreateProfileDataAccessInterface {
 
     /**
-     * Saves the profile if its name is free. The name check and the save happen in one call,
-     * so two saves can't both pass the check and then overwrite each other.
+     * Checks whether the name is available and saves the profile in one operation.
      * @param normalizedName the profile name, lowercased with {@link java.util.Locale#ROOT}
      * @param profile the profile to save
      * @return true if the profile was saved, false if the name was already taken

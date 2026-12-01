@@ -18,7 +18,8 @@ class FindRecipesInteractorTest {
         final List<Ingredient> missingIngredients = ingredients(missing);
         final List<Ingredient> all = new ArrayList<>(usedIngredients);
         all.addAll(missingIngredients);
-        return new Recipe(id, title, "https://img.example/" + id + ".jpg", all, missingIngredients, usedIngredients);
+        return new Recipe(id, title, "https://img.example/" + id + ".jpg", 0, null,
+                all, missingIngredients, usedIngredients, null);
     }
 
     private static List<Ingredient> ingredients(List<String> names) {

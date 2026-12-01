@@ -52,7 +52,8 @@ public class MockRecipeDataAccessObject implements FindRecipesDataAccessInterfac
             final List<Ingredient> all = new ArrayList<>(used);
             all.addAll(missed);
             final int id = result.getInt("id");
-            recipes.add(new Recipe(id, result.getString("title"), result.optString("image", ""), all, missed, used));
+            recipes.add(new Recipe(id, result.getString("title"), result.optString("image", ""), 0, null,
+                    all, missed, used, null));
 
             details.put(id, RecipeDetails.builder()
                     .score(optDouble(result, "spoonacularScore"))

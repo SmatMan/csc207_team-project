@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Test;
 
 class UserProfileTest {
 
-    // One shared category for every test below.
+    // Reuse the same Dairy category across the tests.
     private final Intolerance dairy = new Intolerance("Dairy", List.of(new Ingredient("Milk"), new Ingredient("Butter")));
 
-    // "  Home  " comes back as "Home".
+    // Trim "  Home  " to "Home".
     @Test
     void storesTrimmedNameAndIntolerances() {
         final UserProfile profile = new UserProfile("  Home  ", List.of(dairy));
@@ -27,7 +27,7 @@ class UserProfileTest {
         assertThrows(IllegalArgumentException.class, () -> new UserProfile(" ", List.of(dairy)));
     }
 
-    // A profile with no categories is valid. The user can save one with nothing ticked.
+    // Accept a profile with an empty category list.
     @Test
     void allowsNoIntolerances() {
         final UserProfile profile = new UserProfile("Home", List.of());
@@ -35,7 +35,7 @@ class UserProfileTest {
         assertEquals(List.of(), profile.getIntolerances());
     }
 
-    // exclude() marks the ingredient, and isExcluded() ignores case when it checks.
+    // Mark the ingredient with exclude(), then check it with a different capitalization.
     @Test
     void excludeMarksIngredientExcluded() {
         final UserProfile profile = new UserProfile("Home", List.of(dairy));
@@ -45,7 +45,7 @@ class UserProfileTest {
         assertTrue(profile.isExcluded(new Ingredient("milk")));
     }
 
-    // Putting Milk in a category does not exclude it. Only exclude() does.
+    // Milk belongs to the category but starts out available until exclude() is called.
     @Test
     void buildingIntoleranceDoesNotAutoExclude() {
         final UserProfile profile = new UserProfile("Home", List.of(dairy));
@@ -53,7 +53,7 @@ class UserProfileTest {
         assertEquals(false, profile.isExcluded(new Ingredient("Milk")));
     }
 
-    // Beef isn't in Dairy, so the profile refuses to exclude it.
+    // Reject Beef because it is absent from Dairy.
     @Test
     void excludeRejectsIngredientNotInAnyIntolerance() {
         final UserProfile profile = new UserProfile("Home", List.of(dairy));

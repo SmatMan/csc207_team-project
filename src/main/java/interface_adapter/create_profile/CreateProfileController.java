@@ -1,17 +1,19 @@
 package interface_adapter.create_profile;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import entity.Intolerance;
+import interface_adapter.IntoleranceOption;
 import use_case.create_profile.CreateProfileInputBoundary;
-import use_case.create_profile.CreateProfileInputData;
-import use_case.create_profile.IntoleranceCatalogue;
-import use_case.create_profile.IntoleranceInputData;
+import use_case.profile_shared.IntoleranceCatalogue;
+import use_case.profile_shared.IntoleranceInputData;
+import use_case.profile_shared.ProfileSubmissionData;
 
 /**
- * The only thing the view talks to for this use case. It does two jobs: list the
- * categories for the checklist, and pass a submission on to the use case. The view
- * never touches the catalogue or the interactor directly.
+ * Gives the Profile tab the categories for its checklist and forwards submissions
+ * to the interactor. It handles the conversion between view data and use case data.
  */
 public class CreateProfileController {
 
@@ -25,19 +27,29 @@ public class CreateProfileController {
     }
 
     /**
-     * Returns the categories for the view to show as checkboxes.
+     * Returns the categories and ingredient names for the checklist.
      * @return the available intolerance categories
      */
-    public List<Intolerance> getAvailableIntolerances() {
-        return catalogue.getAvailableIntolerances();
+    public List<IntoleranceOption> getAvailableIntolerances() {
+        final List<IntoleranceOption> options = new ArrayList<>();
+        for (Intolerance intolerance : catalogue.getAvailableIntolerances()) {
+            final List<String> ingredientNames = new ArrayList<>();
+            intolerance.getIngredients().forEach(ingredient -> ingredientNames.add(ingredient.getName()));
+            options.add(new IntoleranceOption(intolerance.getName(), ingredientNames));
+        }
+        return options;
     }
 
     /**
-     * Wraps the submission in an input data object and runs the use case.
+     * Converts the checked ingredients into {@link IntoleranceInputData} and sends
+     * the submission to the interactor.
      * @param profileName the submitted profile name
-     * @param intolerances the submitted category selections
+     * @param selectionsByCategory each ticked category's name, mapped to its ticked ingredient names
      */
-    public void createProfile(String profileName, List<IntoleranceInputData> intolerances) {
-        createProfileUseCaseInteractor.execute(new CreateProfileInputData(profileName, intolerances));
+    public void createProfile(String profileName, Map<String, List<String>> selectionsByCategory) {
+        final List<IntoleranceInputData> intolerances = new ArrayList<>();
+        selectionsByCategory.forEach((category, ingredientNames) ->
+                intolerances.add(new IntoleranceInputData(category, ingredientNames)));
+        createProfileUseCaseInteractor.execute(new ProfileSubmissionData(profileName, intolerances));
     }
 }

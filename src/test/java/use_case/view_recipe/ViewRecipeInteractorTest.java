@@ -17,8 +17,8 @@ class ViewRecipeInteractorTest {
         final Ingredient eggs = new Ingredient("eggs");
         final Ingredient rice = new Ingredient("rice");
         final Ingredient soySauce = new Ingredient("soy sauce");
-        return new Recipe(7, "Egg Fried Rice", "https://img.example/7.jpg",
-                List.of(eggs, rice, soySauce), List.of(soySauce), List.of(eggs, rice));
+        return new Recipe(7, "Egg Fried Rice", "https://img.example/7.jpg", 0, null,
+                List.of(eggs, rice, soySauce), List.of(soySauce), List.of(eggs, rice), null);
     }
 
     @Test

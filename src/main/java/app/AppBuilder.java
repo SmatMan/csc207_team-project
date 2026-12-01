@@ -14,7 +14,7 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 
-import data_access.FileCreateProfileDataAccessObject;
+import data_access.FileProfileDataAccessObject;
 import data_access.FileIngredientCorpusDataAccessObject;
 import data_access.FileIntoleranceCatalogue;
 import data_access.FilePantryDataAccessObject;
@@ -24,6 +24,9 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.create_profile.CreateProfileController;
 import interface_adapter.create_profile.CreateProfilePresenter;
 import interface_adapter.create_profile.CreateProfileViewModel;
+import interface_adapter.edit_profile.EditProfileController;
+import interface_adapter.edit_profile.EditProfilePresenter;
+import interface_adapter.edit_profile.EditProfileViewModel;
 import interface_adapter.pantry.PantryController;
 import interface_adapter.pantry.PantryPresenter;
 import interface_adapter.pantry.PantryViewModel;
@@ -40,11 +43,17 @@ import use_case.add_ingredient.AddIngredientInputBoundary;
 import use_case.add_ingredient.AddIngredientInteractor;
 import use_case.create_profile.CreateProfileInputBoundary;
 import use_case.create_profile.CreateProfileInteractor;
-import use_case.create_profile.IntoleranceCatalogue;
+import use_case.delete_profile.DeleteProfileInputBoundary;
+import use_case.delete_profile.DeleteProfileInteractor;
+import use_case.edit_profile.EditProfileInputBoundary;
+import use_case.edit_profile.EditProfileInteractor;
 import use_case.find_recipes.FindRecipesDataAccessInterface;
 import use_case.find_recipes.FindRecipesInputBoundary;
 import use_case.find_recipes.FindRecipesInteractor;
 import use_case.find_recipes.FindRecipesOutputBoundary;
+import use_case.list_profiles.ListProfilesInputBoundary;
+import use_case.list_profiles.ListProfilesInteractor;
+import use_case.profile_shared.IntoleranceCatalogue;
 import use_case.load_pantry.LoadPantryInputBoundary;
 import use_case.load_pantry.LoadPantryInteractor;
 import use_case.remove_ingredient.RemoveIngredientInputBoundary;
@@ -58,6 +67,7 @@ import use_case.view_recipe.ViewRecipeInteractor;
 import use_case.view_recipe.ViewRecipeOutputBoundary;
 import view.AddIngredientPanel;
 import view.CreateProfilePanel;
+import view.EditProfilePanel;
 import view.PantryPanel;
 import view.RecipeDetailView;
 import view.RecipeIngredientsPanel;
@@ -80,11 +90,11 @@ public class AppBuilder {
     final ViewManagerModel viewManagerModel = new ViewManagerModel();
     ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
 
-    // Intolerance catalogue bundled with the app (a placeholder until the API's ingredient
-    // list is available); created profiles are saved to profiles.json.
+    // The app uses the bundled intolerance catalogue until the API ingredient list is ready.
+    // Saved profiles go in profiles.json.
     final IntoleranceCatalogue intoleranceCatalogue = new FileIntoleranceCatalogue("/restrictions.json");
-    final FileCreateProfileDataAccessObject createProfileDataAccessObject =
-            new FileCreateProfileDataAccessObject("profiles.json");
+    final FileProfileDataAccessObject profileDataAccessObject =
+            new FileProfileDataAccessObject("profiles.json");
 
     // The user's pantry is saved to pantry.json.
     final FilePantryDataAccessObject pantryDataAccessObject = new FilePantryDataAccessObject("pantry.json");
@@ -112,6 +122,8 @@ public class AppBuilder {
     private PantryPanel pantryPanel;
     private CreateProfileViewModel createProfileViewModel;
     private CreateProfilePanel createProfilePanel;
+    private EditProfileViewModel editProfileViewModel;
+    private EditProfilePanel editProfilePanel;
     private SearchIngredientsViewModel searchIngredientsViewModel;
     private AddIngredientPanel addIngredientPanel;
     private SidebarView sidebarView;
@@ -178,7 +190,7 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Profile tab. Must be called before {@link #addSidebarView()}.
+     * Build the Profile tab before calling {@link #addSidebarView()}.
      * @return this builder
      */
     public AppBuilder addCreateProfileView() {
@@ -188,12 +200,22 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the sidebar (Ingredients and Profile tabs, plus the add-ingredient search
-     * pinned at the bottom) to the application.
+     * Build the Edit Profile tab before calling {@link #addSidebarView()}.
+     * @return this builder
+     */
+    public AppBuilder addEditProfileView() {
+        editProfileViewModel = new EditProfileViewModel();
+        editProfilePanel = new EditProfilePanel(editProfileViewModel);
+        return this;
+    }
+
+    /**
+     * Builds the sidebar with tabs for Ingredients, Profile and Edit Profile.
+     * The add-ingredient search stays pinned at the bottom.
      * @return this builder
      */
     public AppBuilder addSidebarView() {
-        sidebarView = new SidebarView(pantryPanel, createProfilePanel, addIngredientPanel,
+        sidebarView = new SidebarView(pantryPanel, createProfilePanel, editProfilePanel, addIngredientPanel,
                 recipeIngredientsPanel, viewManagerModel);
         return this;
     }
@@ -223,18 +245,38 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the create profile use case to the Profile tab.
+     * Connects the Profile tab to the create-profile use case.
      * @return this builder
      */
     public AppBuilder addCreateProfileUseCase() {
         final CreateProfilePresenter createProfilePresenter = new CreateProfilePresenter(createProfileViewModel);
 
         final CreateProfileInputBoundary createProfileInteractor =
-                new CreateProfileInteractor(intoleranceCatalogue, createProfileDataAccessObject, createProfilePresenter);
+                new CreateProfileInteractor(intoleranceCatalogue, profileDataAccessObject, createProfilePresenter);
 
         final CreateProfileController createProfileController =
                 new CreateProfileController(createProfileInteractor, intoleranceCatalogue);
         createProfilePanel.setCreateProfileController(createProfileController);
+        return this;
+    }
+
+    /**
+     * Connects the Edit Profile tab to the use cases for editing, deleting and listing profiles.
+     * @return this builder
+     */
+    public AppBuilder addEditProfileUseCase() {
+        final EditProfilePresenter editProfilePresenter = new EditProfilePresenter(editProfileViewModel);
+
+        final EditProfileInputBoundary editProfileInteractor =
+                new EditProfileInteractor(intoleranceCatalogue, profileDataAccessObject, editProfilePresenter);
+        final DeleteProfileInputBoundary deleteProfileInteractor =
+                new DeleteProfileInteractor(profileDataAccessObject, editProfilePresenter);
+        final ListProfilesInputBoundary listProfilesInteractor =
+                new ListProfilesInteractor(profileDataAccessObject, editProfilePresenter);
+
+        final EditProfileController editProfileController = new EditProfileController(
+                editProfileInteractor, deleteProfileInteractor, listProfilesInteractor, intoleranceCatalogue);
+        editProfilePanel.setEditProfileController(editProfileController);
         return this;
     }
 

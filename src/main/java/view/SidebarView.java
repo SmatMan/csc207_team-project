@@ -22,8 +22,8 @@ import view.theme.Theme;
 import view.theme.Theme.Weight;
 
 /**
- * The left sidebar: a switch between the Ingredients and Profile tabs,
- * the content of the selected tab, and the Add ingredient button pinned at the bottom.
+ * The left sidebar groups the Ingredients, Profile and Edit Profile tabs.
+ * The Add ingredient control sits below the tab content.
  * While a recipe is open, it shows that recipe's ingredients instead.
  */
 public class SidebarView extends JPanel implements ViewManagerModelListener {
@@ -32,10 +32,12 @@ public class SidebarView extends JPanel implements ViewManagerModelListener {
 
     private static final String INGREDIENTS_TAB = "ingredients";
     private static final String PROFILE_TAB = "profile";
+    private static final String EDIT_PROFILE_TAB = "edit profile";
     private static final String RECIPE_TAB = "recipe";
 
     private final CardLayout tabLayout = new CardLayout();
     private final JPanel tabContent = new JPanel(tabLayout);
+    private final EditProfilePanel editProfilePanel;
     private final AddIngredientPanel addIngredientPanel;
     private final ViewManagerModel viewManagerModel;
     private JPanel tabSwitch;
@@ -43,16 +45,17 @@ public class SidebarView extends JPanel implements ViewManagerModelListener {
     private String currentTab = INGREDIENTS_TAB;
 
     /**
-     * Creates the sidebar.
+     * Builds the tab switcher and places the supplied panels in it.
      * @param pantryPanel the content of the Ingredients tab
      * @param createProfilePanel the content of the Profile tab
+     * @param editProfilePanel the content of the Edit Profile tab
      * @param addIngredientPanel the add-ingredient button and search, pinned at the bottom
      * @param recipeIngredientsPanel the open recipe's ingredients, shown while a recipe is open
      * @param viewManagerModel which screen the main area shows, so the sidebar can follow it
      */
     public SidebarView(PantryPanel pantryPanel, CreateProfilePanel createProfilePanel,
-                       AddIngredientPanel addIngredientPanel, RecipeIngredientsPanel recipeIngredientsPanel,
-                       ViewManagerModel viewManagerModel) {
+                       EditProfilePanel editProfilePanel, AddIngredientPanel addIngredientPanel,
+                       RecipeIngredientsPanel recipeIngredientsPanel, ViewManagerModel viewManagerModel) {
         super(new BorderLayout(0, Theme.GAP_L));
         setBackground(Theme.SURFACE);
         setBorder(BorderFactory.createCompoundBorder(
@@ -63,8 +66,10 @@ public class SidebarView extends JPanel implements ViewManagerModelListener {
         tabContent.setOpaque(false);
         tabContent.add(pantryPanel, INGREDIENTS_TAB);
         tabContent.add(createProfilePanel, PROFILE_TAB);
+        tabContent.add(editProfilePanel, EDIT_PROFILE_TAB);
         tabContent.add(recipeIngredientsPanel, RECIPE_TAB);
 
+        this.editProfilePanel = editProfilePanel;
         this.addIngredientPanel = addIngredientPanel;
         this.viewManagerModel = viewManagerModel;
         viewManagerModel.addListener(this);
@@ -96,18 +101,22 @@ public class SidebarView extends JPanel implements ViewManagerModelListener {
     private JPanel tabSwitch() {
         final JToggleButton ingredients = Styles.clickable(Styles.segment(new JToggleButton("Ingredients", true)));
         final JToggleButton profile = Styles.clickable(Styles.segment(new JToggleButton("Profile")));
+        final JToggleButton editProfile = Styles.clickable(Styles.segment(new JToggleButton("Edit Profile")));
 
         final ButtonGroup group = new ButtonGroup();
         group.add(ingredients);
         group.add(profile);
+        group.add(editProfile);
 
         ingredients.addActionListener(evt -> showTab(INGREDIENTS_TAB));
         profile.addActionListener(evt -> showTab(PROFILE_TAB));
+        editProfile.addActionListener(evt -> showTab(EDIT_PROFILE_TAB));
 
-        final JPanel track = Styles.segmentTrack(new JPanel(new GridLayout(1, 2, Theme.GAP_XS, 0)));
+        final JPanel track = Styles.segmentTrack(new JPanel(new GridLayout(1, 3, Theme.GAP_XS, 0)));
         track.setBorder(BorderFactory.createEmptyBorder(Theme.GAP_XS, Theme.GAP_XS, Theme.GAP_XS, Theme.GAP_XS));
         track.add(ingredients);
         track.add(profile);
+        track.add(editProfile);
         track.setMaximumSize(new Dimension(Integer.MAX_VALUE, track.getPreferredSize().height));
         return track;
     }
@@ -115,9 +124,13 @@ public class SidebarView extends JPanel implements ViewManagerModelListener {
     private void showTab(String tab) {
         currentTab = tab;
         tabLayout.show(tabContent, tab);
-        // Adding ingredients only makes sense on the Ingredients tab.
+        // Show the add-ingredient control only on the Ingredients tab.
         addIngredientPanel.close();
         addIngredientPanel.setVisible(INGREDIENTS_TAB.equals(tab));
+        // Refresh the picker to show any profiles created or deleted while this tab was hidden.
+        if (EDIT_PROFILE_TAB.equals(tab)) {
+            editProfilePanel.refreshProfileList();
+        }
     }
 
     /**
