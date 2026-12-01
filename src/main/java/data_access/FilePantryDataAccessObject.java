@@ -14,6 +14,7 @@ import entity.Ingredient;
 import entity.Pantry;
 import use_case.add_ingredient.AddIngredientDataAccessInterface;
 import use_case.load_pantry.LoadPantryDataAccessInterface;
+import use_case.prioritize_expiring.ExpiringIngredientsDataAccessInterface;
 import use_case.remove_ingredient.RemoveIngredientDataAccessInterface;
 import use_case.set_expiring.SetExpiringDataAccessInterface;
 
@@ -26,7 +27,8 @@ import use_case.set_expiring.SetExpiringDataAccessInterface;
 public class FilePantryDataAccessObject implements LoadPantryDataAccessInterface,
                                                    AddIngredientDataAccessInterface,
                                                    RemoveIngredientDataAccessInterface,
-                                                   SetExpiringDataAccessInterface {
+                                                   SetExpiringDataAccessInterface,
+                                                   ExpiringIngredientsDataAccessInterface {
 
     private static final String INGREDIENTS = "ingredients";
     private static final String EXPIRING = "expiring";
@@ -52,6 +54,15 @@ public class FilePantryDataAccessObject implements LoadPantryDataAccessInterface
     @Override
     public Pantry getPantry() {
         return pantry;
+    }
+
+    @Override
+    public List<String> getExpiringIngredientNames() {
+        final List<String> names = new ArrayList<>();
+        for (Ingredient ingredient : pantry.getExpiringIngredients()) {
+            names.add(ingredient.getName());
+        }
+        return names;
     }
 
     @Override
