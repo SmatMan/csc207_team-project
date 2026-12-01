@@ -8,10 +8,15 @@ import java.util.List;
  */
 public class PantryState {
     private List<String> ingredients = new ArrayList<>();
+    private List<String> expiringIngredients = new ArrayList<>();
     private String error;
 
     public List<String> getIngredients() {
         return ingredients;
+    }
+
+    public List<String> getExpiringIngredients() {
+        return expiringIngredients;
     }
 
     public String getError() {
@@ -20,6 +25,10 @@ public class PantryState {
 
     public void setIngredients(List<String> ingredients) {
         this.ingredients = ingredients;
+    }
+
+    public void setExpiringIngredients(List<String> expiringIngredients) {
+        this.expiringIngredients = expiringIngredients;
     }
 
     public void setError(String error) {
