@@ -18,12 +18,14 @@ import view.theme.Theme;
 import view.theme.Theme.Weight;
 
 /**
- * Shared checkbox list for the Profile and Edit Profile tabs. It groups ingredients
- * by intolerance category and can tick boxes from a saved profile.
+ * Checkbox list for the Profile tab. It groups ingredients by intolerance category
+ * and can tick boxes from a saved profile.
  */
 public class IntoleranceChecklist extends JPanel {
 
     private final Map<String, List<JCheckBox>> checkboxesByCategory = new LinkedHashMap<>();
+    private Runnable changeListener;
+    private boolean boxesEnabled = true;
 
     public IntoleranceChecklist() {
         super();
@@ -43,6 +45,28 @@ public class IntoleranceChecklist extends JPanel {
         }
         revalidate();
         repaint();
+    }
+
+    /**
+     * Sets what to run when the user ticks or unticks a box. Ticking boxes through
+     * {@link #applySelections(List)} doesn't run it.
+     * @param listener what to run, or null for nothing
+     */
+    public void setChangeListener(Runnable listener) {
+        this.changeListener = listener;
+    }
+
+    /**
+     * Enables or disables every box, e.g. while no profile is open.
+     * @param enabled whether the boxes can be ticked
+     */
+    public void setBoxesEnabled(boolean enabled) {
+        boxesEnabled = enabled;
+        for (List<JCheckBox> checkBoxes : checkboxesByCategory.values()) {
+            for (JCheckBox checkBox : checkBoxes) {
+                checkBox.setEnabled(enabled);
+            }
+        }
     }
 
     /**
@@ -99,6 +123,13 @@ public class IntoleranceChecklist extends JPanel {
         for (String ingredientName : option.getIngredientNames()) {
             final JCheckBox checkBox = new JCheckBox(ingredientName);
             checkBox.setOpaque(false);
+            checkBox.setEnabled(boxesEnabled);
+            // Action events fire only for the user's clicks, not for setSelected.
+            checkBox.addActionListener(evt -> {
+                if (changeListener != null) {
+                    changeListener.run();
+                }
+            });
             checkBox.setAlignmentX(Component.LEFT_ALIGNMENT);
             checkboxes.add(checkBox);
             section.add(checkBox);

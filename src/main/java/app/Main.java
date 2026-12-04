@@ -21,10 +21,12 @@ public class Main {
             final JFrame application = new AppBuilder()
                     .addPantryView()
                     .addAddIngredientView()
-                    .addCreateProfileView()
-                    .addEditProfileView()
+                    .addProfileView()
+                    .addRecipeDetailView()
                     .addSidebarView()
-                    .addRecipesPlaceholderView()
+                    .addRecipesView()
+                    .addFindRecipesUseCase()
+                    .addViewRecipeUseCase()
                     .addPantryUseCases()
                     .addSearchIngredientsUseCase()
                     .addCreateProfileUseCase()
@@ -36,9 +38,5 @@ public class Main {
             application.setLocationRelativeTo(null); // Centre the window on the screen.
             application.setVisible(true);
         });
-
-
-
-
     }
 }
