@@ -15,15 +15,21 @@ import entity.Pantry;
 import use_case.add_ingredient.AddIngredientDataAccessInterface;
 import use_case.load_pantry.LoadPantryDataAccessInterface;
 import use_case.remove_ingredient.RemoveIngredientDataAccessInterface;
+import use_case.set_expiring.SetExpiringDataAccessInterface;
 
 /**
- * DAO for the user's pantry, saved to a JSON file as a list of ingredient names.
+ * DAO for the user's pantry, saved to a JSON file as a list of ingredient names
+ * plus a list of the names marked as expiring soon:
+ * {@code {"ingredients": ["Rice", "Milk"], "expiring": ["Milk"]}}.
+ * Files saved before expiring marks existed have no "expiring" key and load with no marks.
  */
 public class FilePantryDataAccessObject implements LoadPantryDataAccessInterface,
                                                    AddIngredientDataAccessInterface,
-                                                   RemoveIngredientDataAccessInterface {
+                                                   RemoveIngredientDataAccessInterface,
+                                                   SetExpiringDataAccessInterface {
 
     private static final String INGREDIENTS = "ingredients";
+    private static final String EXPIRING = "expiring";
 
     private final File pantryFile;
     private Pantry pantry;
@@ -56,8 +62,13 @@ public class FilePantryDataAccessObject implements LoadPantryDataAccessInterface
         for (Ingredient ingredient : userPantry.getIngredients()) {
             names.put(ingredient.getName());
         }
+        final JSONArray expiringNames = new JSONArray();
+        for (Ingredient ingredient : userPantry.getExpiringIngredients()) {
+            expiringNames.put(ingredient.getName());
+        }
         final JSONObject json = new JSONObject();
         json.put(INGREDIENTS, names);
+        json.put(EXPIRING, expiringNames);
         try {
             Files.writeString(pantryFile.toPath(), json.toString(2), StandardCharsets.UTF_8);
         }
@@ -75,13 +86,18 @@ public class FilePantryDataAccessObject implements LoadPantryDataAccessInterface
             throw new RuntimeException(ex);
         }
 
+        // A missing "expiring" key (an older pantry.json) just means nothing is marked.
+        return new Pantry(readIngredients(json, INGREDIENTS), readIngredients(json, EXPIRING));
+    }
+
+    private static List<Ingredient> readIngredients(JSONObject json, String key) {
         // Skip blank names, e.g. after editing pantry.json by hand.
         final List<Ingredient> ingredients = new ArrayList<>();
-        for (Object name : json.optJSONArray(INGREDIENTS, new JSONArray())) {
+        for (Object name : json.optJSONArray(key, new JSONArray())) {
             if (!name.toString().isBlank()) {
                 ingredients.add(new Ingredient(name.toString()));
             }
         }
-        return new Pantry(ingredients);
+        return ingredients;
     }
 }
