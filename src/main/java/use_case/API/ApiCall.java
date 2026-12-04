@@ -57,8 +57,11 @@ public class ApiCall {
             url.append("&maxReadyTime=").append(maxReadyTime);
         }
 
-        // Parameters that are always sent
-        url.append("&addRecipeInformation=true")
+        // Parameters that are always sent. Spoonacular returns an empty "results" list when
+        // fillIngredients is combined with includeIngredients under the default sort, so sort by
+        // the most pantry ingredients used (which is also the order the app wants).
+        url.append("&sort=max-used-ingredients")
+                .append("&addRecipeInformation=true")
                 .append("&addRecipeInstructions=true")
                 .append("&instructionsRequired=true")
                 .append("&fillIngredients=true")

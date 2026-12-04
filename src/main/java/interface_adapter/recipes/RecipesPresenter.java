@@ -11,7 +11,8 @@ import use_case.find_recipes.FoundRecipe;
 
 /**
  * The Presenter for the Find Recipes Use Case. The first page replaces the recipes shown;
- * later pages are added after them. Details are formatted for display here.
+ * later pages are added after them. Only recipes the user has every ingredient for are
+ * shown. Details are formatted for display here.
  */
 public class RecipesPresenter implements FindRecipesOutputBoundary {
 
@@ -34,6 +35,10 @@ public class RecipesPresenter implements FindRecipesOutputBoundary {
             }
         }
         for (FoundRecipe recipe : response.getRecipes()) {
+            // Show only recipes that need nothing beyond the pantry.
+            if (!recipe.getMissingIngredients().isEmpty()) {
+                continue;
+            }
             // A recipe can turn up on two pages if results shift between requests; show it once.
             if (shown.add(recipe.getId())) {
                 cards.add(card(recipe));
@@ -43,6 +48,8 @@ public class RecipesPresenter implements FindRecipesOutputBoundary {
         state.setIngredientCount(response.getIngredientCount());
         state.setRecipes(cards);
         state.setMoreAvailable(response.isMoreAvailable());
+        // Count every recipe received, shown or not, so the next page starts after all of them.
+        state.setFetchedCount(response.getOffset() + response.getRecipes().size());
         state.setError(null);
         recipesViewModel.notifyStateChanged();
     }

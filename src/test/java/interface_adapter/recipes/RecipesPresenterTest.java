@@ -15,7 +15,26 @@ class RecipesPresenterTest {
     private final RecipesPresenter presenter = new RecipesPresenter(viewModel);
 
     private static FoundRecipe recipe(int id) {
+        return new FoundRecipe(id, "Recipe " + id, "", List.of("Eggs"), List.of());
+    }
+
+    private static FoundRecipe missingSalt(int id) {
         return new FoundRecipe(id, "Recipe " + id, "", List.of("Eggs"), List.of("Salt"));
+    }
+
+    @Test
+    void recipesMissingIngredientsAreHiddenButCountedForPaging() {
+        presenter.prepareSuccessView(new FindRecipesOutputData(1,
+                List.of(recipe(1), missingSalt(2), recipe(3)), 0, true));
+
+        final List<RecipesState.RecipeCard> cards = viewModel.getState().getRecipes();
+        assertEquals(List.of(1, 3), List.of(cards.get(0).getId(), cards.get(1).getId()));
+        // The next page starts after all three recipes received, not the two shown.
+        assertEquals(3, viewModel.getState().getFetchedCount());
+
+        presenter.prepareSuccessView(new FindRecipesOutputData(1, List.of(missingSalt(4)), 3, true));
+        assertEquals(2, viewModel.getState().getRecipes().size());
+        assertEquals(4, viewModel.getState().getFetchedCount());
     }
 
     @Test
@@ -40,7 +59,7 @@ class RecipesPresenterTest {
     @Test
     void detailsAreFormattedForTheCard() {
         presenter.prepareSuccessView(new FindRecipesOutputData(1, List.of(
-                new FoundRecipe(5, "Kappa Maki", "", List.of("White rice"), List.of("Nori"),
+                new FoundRecipe(5, "Kappa Maki", "", List.of("White rice", "Nori"), List.of(),
                         new RecipeDetails(73.48, 19.6, 1234, 75, 8, List.of("gluten free")))), 0, false));
 
         final RecipesState.RecipeCard card = viewModel.getState().getRecipes().get(0);

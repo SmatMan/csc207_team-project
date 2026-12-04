@@ -11,6 +11,7 @@ public class RecipesState {
     private int ingredientCount;
     private List<RecipeCard> recipes = new ArrayList<>();
     private boolean moreAvailable;
+    private int fetchedCount;
     private String error;
 
     /**
@@ -35,6 +36,20 @@ public class RecipesState {
      */
     public boolean isMoreAvailable() {
         return moreAvailable;
+    }
+
+    /**
+     * Returns how many recipes the recipe service has sent for this search so far, including
+     * the ones not shown because they need ingredients the pantry doesn't have. The next page
+     * starts after these.
+     * @return the number of recipes fetched
+     */
+    public int getFetchedCount() {
+        return fetchedCount;
+    }
+
+    public void setFetchedCount(int fetchedCount) {
+        this.fetchedCount = fetchedCount;
     }
 
     public String getError() {

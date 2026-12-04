@@ -67,6 +67,9 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
     private static final int LOAD_MORE_DISTANCE = 200;
     // How far to scroll before the categories hide or come back, so small jiggles don't toggle them.
     private static final int SCROLL_THRESHOLD = 12;
+    // Only recipes with every ingredient in the pantry are shown, so a page can add nothing.
+    // Fetch at most this many such pages in a row before asking the user to keep looking.
+    private static final int MAX_EMPTY_PAGES = 3;
     // How long the mouse rests on a card before its preview appears, and the preview's size.
     private static final int PREVIEW_DELAY_MS = 450;
     // Roughly how wide the preview should be; its text wraps to fit.
@@ -107,6 +110,10 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
     private List<String> lastIngredients = new ArrayList<>();
     private Pending pending = Pending.NOTHING;
     private boolean nextPageFailed;
+    // Pages in a row that added no recipes, and whether clicking the footer keeps looking.
+    private int emptyPages;
+    private boolean footerLoadsMore;
+    private int cardsBeforePage;
 
     private final CategoryBar categoryBar = new CategoryBar();
     private final JLabel subtitle = new JLabel(" ");
@@ -148,7 +155,8 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
         footer.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent evt) {
-                if (nextPageFailed) {
+                if (nextPageFailed || footerLoadsMore) {
+                    emptyPages = 0;
                     loadMore();
                 }
             }
@@ -352,6 +360,9 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
             subtitle.setText("Finding recipes…");
         }
         pending = Pending.FIRST_PAGE;
+        emptyPages = 0;
+        cardsBeforePage = 0;
+        setFooterLoadsMore(false);
         final List<String> ingredients = lastIngredients;
         final String dishType = categoryBar.getDishType();
         final String cuisine = categoryBar.getCuisine();
@@ -380,9 +391,15 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
         }
     }
 
+    private void setFooterLoadsMore(boolean loadsMore) {
+        footerLoadsMore = loadsMore;
+        footer.setCursor(loadsMore ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
+    }
+
     private void loadMoreIfNearBottom() {
         final RecipesState state = recipesViewModel.getState();
-        if (pending != Pending.NOTHING || nextPageFailed || !state.isMoreAvailable() || state.getRecipes().isEmpty()) {
+        if (pending != Pending.NOTHING || nextPageFailed || footerLoadsMore || !state.isMoreAvailable()
+                || state.getRecipes().isEmpty()) {
             return;
         }
         // Measure the content itself: the scroll bar's range lags behind until the next layout,
@@ -403,14 +420,18 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
             return;
         }
         nextPageFailed = false;
+        setFooterLoadsMore(false);
         pending = Pending.NEXT_PAGE;
         footer.setText("Loading more recipes…");
-        footer.setCursor(Cursor.getDefaultCursor());
         final List<String> ingredients = lastIngredients;
         final String dishType = categoryBar.getDishType();
         final String cuisine = categoryBar.getCuisine();
-        final int shown = recipesViewModel.getState().getRecipes().size();
-        searchThread.submit(() -> recipesController.loadMore(ingredients, dishType, cuisine, shown));
+        final RecipesState state = recipesViewModel.getState();
+        cardsBeforePage = state.getRecipes().size();
+        // Recipes that were fetched but hidden (missing ingredients) still count, so the next
+        // page starts after every recipe received, not just the ones on screen.
+        final int fetched = state.getFetchedCount();
+        searchThread.submit(() -> recipesController.loadMore(ingredients, dishType, cuisine, fetched));
     }
 
     @Override
@@ -424,7 +445,7 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
         final Pending finished = pending;
         pending = Pending.NOTHING;
 
-        if (state.getError() != null && finished == Pending.NEXT_PAGE) {
+        if (state.getError() != null && finished == Pending.NEXT_PAGE && !state.getRecipes().isEmpty()) {
             // Keep the recipes already shown; offer to retry just the next page.
             nextPageFailed = true;
             footer.setText("Couldn't load more recipes. Click to try again.");
@@ -433,6 +454,20 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
         }
         nextPageFailed = false;
         footer.setCursor(Cursor.getDefaultCursor());
+
+        // Count pages in a row that added no recipes, to know when to stop fetching on our own.
+        final boolean addedNothing = state.getError() == null
+                && state.getRecipes().size() == (finished == Pending.FIRST_PAGE ? 0 : cardsBeforePage);
+        emptyPages = addedNothing ? emptyPages + 1 : 0;
+        final boolean keepLooking = state.getError() == null && state.getIngredientCount() > 0
+                && state.isMoreAvailable() && addedNothing && emptyPages < MAX_EMPTY_PAGES;
+
+        if (keepLooking && state.getRecipes().isEmpty()) {
+            // Nothing makeable on these pages yet, but more recipes exist: look further.
+            subtitle.setText("Looking for recipes you have everything for…");
+            loadMore();
+            return;
+        }
 
         if (state.getError() != null) {
             subtitle.setText(" ");
@@ -445,17 +480,29 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
         else if (state.getRecipes().isEmpty()) {
             subtitle.setText(basedOn(state.getIngredientCount()));
             final boolean filtered = categoryBar.getDishType() != null || categoryBar.getCuisine() != null;
-            showMessage("No recipes found",
-                    filtered ? "Try another category." : "Try adding a few more ingredients.", false);
+            showMessage("No recipes you can make yet",
+                    "Only recipes you have every ingredient for are shown. "
+                            + (filtered ? "Try another category." : "Try adding a few more ingredients."), false);
         }
         else {
-            subtitle.setText(basedOn(state.getIngredientCount()) + "  ·  fewest missing ingredients first");
+            subtitle.setText(basedOn(state.getIngredientCount()) + "  ·  only recipes you have everything for");
             showRecipes(state);
             if (finished == Pending.FIRST_PAGE) {
                 scrollPane.getVerticalScrollBar().setValue(0);
             }
-            // If the cards don't fill the window yet there's nothing to scroll, so keep loading.
-            SwingUtilities.invokeLater(this::loadMoreIfNearBottom);
+            if (keepLooking) {
+                // That page had nothing makeable; scrolling won't trigger the next one, so ask now.
+                loadMore();
+            }
+            else if (state.isMoreAvailable() && emptyPages >= MAX_EMPTY_PAGES) {
+                // Several pages in a row had nothing makeable: let the user decide to keep looking.
+                footer.setText("Look for more recipes");
+                setFooterLoadsMore(true);
+            }
+            else {
+                // If the cards don't fill the window yet there's nothing to scroll, so keep loading.
+                SwingUtilities.invokeLater(this::loadMoreIfNearBottom);
+            }
         }
     }
 
@@ -471,7 +518,7 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
         for (RecipesState.RecipeCard recipe : state.getRecipes()) {
             grid.add(new RecipeCardPanel(recipe, cardHeight, this));
         }
-        footer.setText(state.isMoreAvailable() ? " " : "That's every recipe for these ingredients.");
+        footer.setText(state.isMoreAvailable() ? " " : "That's every recipe you can make with these ingredients.");
         grid.revalidate();
         grid.repaint();
         cardLayout.show(cards, GRID_CARD);
