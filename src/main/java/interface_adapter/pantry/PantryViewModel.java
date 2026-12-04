@@ -6,26 +6,44 @@ import java.util.List;
 /**
  * The View Model for the Ingredients tab of the sidebar.
  */
-public class PantryViewModel {
+public final class PantryViewModel {
 
-    private final List<PantryViewModelListener> listeners = new ArrayList<>();
-
+    /** The name of this view. */
     public static final String VIEW_NAME = "pantry";
 
+    /** Who is told when the state changes. */
+    private final List<PantryViewModelListener> listeners = new ArrayList<>();
+
+    /** The current state. */
     private PantryState state = new PantryState();
 
+    /**
+     * Returns the current state.
+     * @return the state
+     */
     public PantryState getState() {
         return this.state;
     }
 
-    public void setState(PantryState state) {
-        this.state = state;
+    /**
+     * Replaces the current state.
+     * @param newState the new state
+     */
+    public void setState(final PantryState newState) {
+        this.state = newState;
     }
 
-    public void addListener(PantryViewModelListener listener) {
+    /**
+     * Registers a listener to be told when the state changes.
+     * @param listener the listener
+     */
+    public void addListener(final PantryViewModelListener listener) {
         listeners.add(listener);
     }
 
+    /**
+     * Tells every listener that the state changed.
+     */
     public void notifyStateChanged() {
         for (PantryViewModelListener listener : listeners) {
             listener.stateChanged();
