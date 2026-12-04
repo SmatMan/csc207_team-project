@@ -6,15 +6,17 @@ import use_case.add_ingredient.AddIngredientOutputBoundary;
 import use_case.load_pantry.LoadPantryOutputBoundary;
 import use_case.pantry.PantryOutputData;
 import use_case.remove_ingredient.RemoveIngredientOutputBoundary;
+import use_case.set_expiring.SetExpiringOutputBoundary;
 
 /**
- * The Presenter for the pantry use cases (load pantry, add ingredient and
- * remove ingredient). They all report the same pantry snapshot, which is shown
- * in the Ingredients tab.
+ * The Presenter for the pantry use cases (load pantry, add ingredient, remove
+ * ingredient and set expiring). They all report the same pantry snapshot, which
+ * is shown in the Ingredients tab.
  */
 public class PantryPresenter implements LoadPantryOutputBoundary,
                                         AddIngredientOutputBoundary,
-                                        RemoveIngredientOutputBoundary {
+                                        RemoveIngredientOutputBoundary,
+                                        SetExpiringOutputBoundary {
 
     private final PantryViewModel pantryViewModel;
 
@@ -26,6 +28,7 @@ public class PantryPresenter implements LoadPantryOutputBoundary,
     public void prepareSuccessView(PantryOutputData response) {
         final PantryState state = pantryViewModel.getState();
         state.setIngredients(new ArrayList<>(response.getIngredientNames()));
+        state.setExpiringIngredients(new ArrayList<>(response.getExpiringIngredientNames()));
         state.setError(null);
         pantryViewModel.notifyStateChanged();
     }

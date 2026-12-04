@@ -61,6 +61,8 @@ import use_case.remove_ingredient.RemoveIngredientInteractor;
 import use_case.search_ingredients.SearchIngredientsInputBoundary;
 import use_case.search_ingredients.SearchIngredientsInteractor;
 import use_case.search_ingredients.SearchIngredientsOutputBoundary;
+import use_case.set_expiring.SetExpiringInputBoundary;
+import use_case.set_expiring.SetExpiringInteractor;
 import use_case.view_recipe.ViewRecipeDataAccessInterface;
 import use_case.view_recipe.ViewRecipeInputBoundary;
 import use_case.view_recipe.ViewRecipeInteractor;
@@ -221,7 +223,7 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the pantry use cases (load pantry, add ingredient and remove ingredient),
+     * Adds the pantry use cases (load pantry, add ingredient, remove ingredient and set expiring),
      * then loads the saved pantry into the Ingredients tab.
      * @return this builder
      */
@@ -234,9 +236,11 @@ public class AppBuilder {
                 new AddIngredientInteractor(pantryDataAccessObject, pantryPresenter);
         final RemoveIngredientInputBoundary removeIngredientInteractor =
                 new RemoveIngredientInteractor(pantryDataAccessObject, pantryPresenter);
+        final SetExpiringInputBoundary setExpiringInteractor =
+                new SetExpiringInteractor(pantryDataAccessObject, pantryPresenter);
 
         final PantryController pantryController = new PantryController(
-                loadPantryInteractor, addIngredientInteractor, removeIngredientInteractor);
+                loadPantryInteractor, addIngredientInteractor, removeIngredientInteractor, setExpiringInteractor);
         pantryPanel.setPantryController(pantryController);
         addIngredientPanel.setPantryController(pantryController);
 
