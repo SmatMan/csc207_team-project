@@ -68,8 +68,7 @@ import use_case.view_recipe.ViewRecipeInputBoundary;
 import use_case.view_recipe.ViewRecipeInteractor;
 import use_case.view_recipe.ViewRecipeOutputBoundary;
 import view.AddIngredientPanel;
-import view.CreateProfilePanel;
-import view.EditProfilePanel;
+import view.ProfilePanel;
 import view.PantryPanel;
 import view.RecipeDetailView;
 import view.RecipeIngredientsPanel;
@@ -123,9 +122,8 @@ public class AppBuilder {
     private PantryViewModel pantryViewModel;
     private PantryPanel pantryPanel;
     private CreateProfileViewModel createProfileViewModel;
-    private CreateProfilePanel createProfilePanel;
     private EditProfileViewModel editProfileViewModel;
-    private EditProfilePanel editProfilePanel;
+    private ProfilePanel profilePanel;
     private SearchIngredientsViewModel searchIngredientsViewModel;
     private AddIngredientPanel addIngredientPanel;
     private SidebarView sidebarView;
@@ -195,29 +193,20 @@ public class AppBuilder {
      * Build the Profile tab before calling {@link #addSidebarView()}.
      * @return this builder
      */
-    public AppBuilder addCreateProfileView() {
+    public AppBuilder addProfileView() {
         createProfileViewModel = new CreateProfileViewModel();
-        createProfilePanel = new CreateProfilePanel(createProfileViewModel);
-        return this;
-    }
-
-    /**
-     * Build the Edit Profile tab before calling {@link #addSidebarView()}.
-     * @return this builder
-     */
-    public AppBuilder addEditProfileView() {
         editProfileViewModel = new EditProfileViewModel();
-        editProfilePanel = new EditProfilePanel(editProfileViewModel);
+        profilePanel = new ProfilePanel(createProfileViewModel, editProfileViewModel);
         return this;
     }
 
     /**
-     * Builds the sidebar with tabs for Ingredients, Profile and Edit Profile.
+     * Builds the sidebar with tabs for Ingredients and Profile.
      * The add-ingredient search stays pinned at the bottom.
      * @return this builder
      */
     public AppBuilder addSidebarView() {
-        sidebarView = new SidebarView(pantryPanel, createProfilePanel, editProfilePanel, addIngredientPanel,
+        sidebarView = new SidebarView(pantryPanel, profilePanel, addIngredientPanel,
                 recipeIngredientsPanel, viewManagerModel);
         return this;
     }
@@ -260,12 +249,12 @@ public class AppBuilder {
 
         final CreateProfileController createProfileController =
                 new CreateProfileController(createProfileInteractor, intoleranceCatalogue);
-        createProfilePanel.setCreateProfileController(createProfileController);
+        profilePanel.setCreateProfileController(createProfileController);
         return this;
     }
 
     /**
-     * Connects the Edit Profile tab to the use cases for editing, deleting and listing profiles.
+     * Connects the Profile tab to the use cases for opening, editing, deleting and listing profiles.
      * @return this builder
      */
     public AppBuilder addEditProfileUseCase() {
@@ -280,7 +269,7 @@ public class AppBuilder {
 
         final EditProfileController editProfileController = new EditProfileController(
                 editProfileInteractor, deleteProfileInteractor, listProfilesInteractor, intoleranceCatalogue);
-        editProfilePanel.setEditProfileController(editProfileController);
+        profilePanel.setEditProfileController(editProfileController);
         return this;
     }
 

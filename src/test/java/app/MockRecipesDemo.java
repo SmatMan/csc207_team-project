@@ -23,7 +23,7 @@ public class MockRecipesDemo {
                     .useRecipeDataAccessObject(new MockRecipeDataAccessObject("/mock/recipes.json", 700))
                     .addPantryView()
                     .addAddIngredientView()
-                    .addCreateProfileView()
+                    .addProfileView()
                     .addRecipeDetailView()
                     .addSidebarView()
                     .addRecipesView()
@@ -32,6 +32,7 @@ public class MockRecipesDemo {
                     .addPantryUseCases()
                     .addSearchIngredientsUseCase()
                     .addCreateProfileUseCase()
+                    .addEditProfileUseCase()
                     .build();
             application.setTitle("Leftasty (mock recipes)");
             application.setSize(1100, 720);
