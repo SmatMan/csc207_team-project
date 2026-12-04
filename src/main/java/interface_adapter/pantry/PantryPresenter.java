@@ -10,31 +10,37 @@ import use_case.set_expiring.SetExpiringOutputBoundary;
 
 /**
  * The Presenter for the pantry use cases (load pantry, add ingredient, remove
- * ingredient and set expiring). They all report the same pantry snapshot, which
- * is shown in the Ingredients tab.
+ * ingredient and set expiring). They all report the same pantry snapshot,
+ * which is shown in the Ingredients tab.
  */
-public class PantryPresenter implements LoadPantryOutputBoundary,
-                                        AddIngredientOutputBoundary,
-                                        RemoveIngredientOutputBoundary,
-                                        SetExpiringOutputBoundary {
+public final class PantryPresenter implements LoadPantryOutputBoundary,
+                                              AddIngredientOutputBoundary,
+                                              RemoveIngredientOutputBoundary,
+                                              SetExpiringOutputBoundary {
 
+    /** The view model this presenter updates. */
     private final PantryViewModel pantryViewModel;
 
-    public PantryPresenter(PantryViewModel pantryViewModel) {
-        this.pantryViewModel = pantryViewModel;
+    /**
+     * Creates the presenter.
+     * @param viewModel the view model to update
+     */
+    public PantryPresenter(final PantryViewModel viewModel) {
+        this.pantryViewModel = viewModel;
     }
 
     @Override
-    public void prepareSuccessView(PantryOutputData response) {
+    public void prepareSuccessView(final PantryOutputData response) {
         final PantryState state = pantryViewModel.getState();
         state.setIngredients(new ArrayList<>(response.getIngredientNames()));
-        state.setExpiringIngredients(new ArrayList<>(response.getExpiringIngredientNames()));
+        state.setExpiringIngredients(
+                new ArrayList<>(response.getExpiringIngredientNames()));
         state.setError(null);
         pantryViewModel.notifyStateChanged();
     }
 
     @Override
-    public void prepareFailView(String error) {
+    public void prepareFailView(final String error) {
         final PantryState state = pantryViewModel.getState();
         state.setError(error);
         pantryViewModel.notifyStateChanged();
