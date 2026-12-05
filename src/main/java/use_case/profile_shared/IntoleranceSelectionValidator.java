@@ -43,7 +43,8 @@ public final class IntoleranceSelectionValidator {
                 throw new IllegalArgumentException("Category submitted more than once: " + category.getName());
             }
             if (submission.getIngredientNames().isEmpty()) {
-                throw new IllegalArgumentException("Category \"" + category.getName() + "\" needs at least one ingredient");
+                throw new IllegalArgumentException(
+                        "Category \"" + category.getName() + "\" needs at least one ingredient");
             }
 
             final List<Ingredient> selected = new ArrayList<>();

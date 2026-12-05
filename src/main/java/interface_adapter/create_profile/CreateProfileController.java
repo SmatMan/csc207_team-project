@@ -1,14 +1,12 @@
 package interface_adapter.create_profile;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import entity.Intolerance;
 import interface_adapter.IntoleranceOption;
+import interface_adapter.ProfileAdapterHelper;
 import use_case.create_profile.CreateProfileInputBoundary;
 import use_case.profile_shared.IntoleranceCatalogue;
-import use_case.profile_shared.IntoleranceInputData;
 import use_case.profile_shared.ProfileSubmissionData;
 
 /**
@@ -31,25 +29,17 @@ public class CreateProfileController {
      * @return the available intolerance categories
      */
     public List<IntoleranceOption> getAvailableIntolerances() {
-        final List<IntoleranceOption> options = new ArrayList<>();
-        for (Intolerance intolerance : catalogue.getAvailableIntolerances()) {
-            final List<String> ingredientNames = new ArrayList<>();
-            intolerance.getIngredients().forEach(ingredient -> ingredientNames.add(ingredient.getName()));
-            options.add(new IntoleranceOption(intolerance.getName(), ingredientNames));
-        }
-        return options;
+        return ProfileAdapterHelper.toOptions(catalogue);
     }
 
     /**
-     * Converts the checked ingredients into {@link IntoleranceInputData} and sends
+     * Converts the checked ingredients into {@link use_case.profile_shared.IntoleranceInputData} and sends
      * the submission to the interactor.
      * @param profileName the submitted profile name
      * @param selectionsByCategory each ticked category's name, mapped to its ticked ingredient names
      */
     public void createProfile(String profileName, Map<String, List<String>> selectionsByCategory) {
-        final List<IntoleranceInputData> intolerances = new ArrayList<>();
-        selectionsByCategory.forEach((category, ingredientNames) ->
-                intolerances.add(new IntoleranceInputData(category, ingredientNames)));
-        createProfileUseCaseInteractor.execute(new ProfileSubmissionData(profileName, intolerances));
+        createProfileUseCaseInteractor.execute(
+                new ProfileSubmissionData(profileName, ProfileAdapterHelper.toInputData(selectionsByCategory)));
     }
 }

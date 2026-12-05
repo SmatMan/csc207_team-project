@@ -32,6 +32,22 @@ public class UserProfile {
         this.intolerances = Collections.unmodifiableList(new ArrayList<>(intolerances));
     }
 
+    /**
+     * Builds a profile and marks every ingredient in its categories as excluded.
+     * @param name the profile's display name
+     * @param intolerances the categories whose ingredients should all be excluded
+     * @return the built profile with all category ingredients excluded
+     */
+    public static UserProfile withAllExcluded(String name, List<Intolerance> intolerances) {
+        final UserProfile profile = new UserProfile(name, intolerances);
+        for (Intolerance intolerance : profile.intolerances) {
+            for (Ingredient ingredient : intolerance.getIngredients()) {
+                profile.exclude(ingredient);
+            }
+        }
+        return profile;
+    }
+
     public String getName() {
         return name;
     }
