@@ -1,76 +1,56 @@
-# Use Case 3: Create User Profile
-
+# Use Case 3: User Profiles (Create, List, Load, Edit, Delete)
 
 Lead: Saihaan Selim
 
-# The Build 
+## Scope
 
-I’m building the flow where a user creates a named profile and saves the ingredients they want to avoid. The user picks a category from a list, such as Dairy, then selects the specific ingredients to exclude. They can select milk under Dairy and leave butter unselected. They can also create a profile with no restrictions and use it for regular recipe searches.
+User profiles let a user name a profile and save the intolerance categories and specific ingredients they want to exclude (for example, selecting `Milk` under `Dairy` while leaving `Butter` unselected, or creating a profile with no restrictions).
 
-This use case covers creation and the first save. Profile editing, deletion, diet presets, and saved or favourited recipes are separate use cases.
+This use case covers:
+- **Create** a new named profile (`use_case.create_profile`)
+- **List** saved profile names for the picker (`use_case.list_profiles`)
+- **Load and edit** an existing profile's excluded ingredients (`use_case.edit_profile`)
+- **Delete** an existing profile (`use_case.delete_profile`)
 
-How creation works
-Validate the profile name. The interactor rejects a missing or blank name and trims surrounding whitespace. It lowercases the trimmed name with Locale.ROOT for the uniqueness check, so Home and home count as the same name. The profile still displays as Home.
-Validate the selections. Category names come from the catalogue. The interactor checks that each submitted category exists, appears once, and contains every ingredient selected under it. Each Intolerance needs at least one ingredient. Duplicates within one list are rejected using Ingredient equality, so Milk and milk count as one ingredient. Two different categories can contain the same ingredient.
-Build the profile. The interactor builds each Intolerance from its selected ingredients, creates the UserProfile, and calls exclude() for each selection. The profile model stores category membership separately from active exclusions, so building an Intolerance does not mark its ingredients as excluded.
-Save and report. The data access layer checks name availability and saves the profile in one operation. On success, the presenter takes the display name from profile.getName(). A duplicate name produces a message asking the user to choose another name. A storage failure produces a message asking the user to try saving again.
+Diet presets, meal plans, and saved or favourited recipes remain separate use cases.
 
-## Java interfaces and data
+## How It Works
 
-### UserProfile
+### Validation & Profile Building (`use_case.profile_shared`)
+1. **Normalize the profile name:** Reject a missing or blank name, trim surrounding whitespace, and lowercase with `Locale.ROOT` for storage keys (`Home` and `home` refer to the same profile while preserving `Home` for display).
+2. **Validate selections (`IntoleranceSelectionValidator.buildIntolerances`):** Category names are matched case-insensitively against `IntoleranceCatalogue`. Each submitted category must exist, appear at most once, contain at least one ingredient, and only include ingredients that belong to that category. Case-insensitive duplicate ingredients within one category are rejected (`Ingredient` equality), while the same ingredient may appear under two different catalogue categories.
+3. **Build the profile (`UserProfile.withAllExcluded`):** `new UserProfile(name, intolerances)` intentionally starts with no exclusions; `UserProfile.withAllExcluded(name, intolerances)` constructs the profile and marks every selected ingredient as excluded.
 
-```java
-UserProfile(String name, List<Intolerance> intolerances)
-```
+### Persistence (`FileProfileDataAccessObject`)
+Profiles are persisted to `profiles.json` as a JSON object keyed by normalized lowercase name. Each profile use case depends only on its own small interface (ISP), all implemented by `FileProfileDataAccessObject`:
+- `CreateProfileDataAccessInterface`: `saveIfNameAvailable(normalizedName, profile)` returns `false` if the name is already taken.
+- `EditProfileDataAccessInterface`: `getByNormalizedName(normalizedName)` and `replace(normalizedName, profile)`.
+- `DeleteProfileDataAccessInterface`: `deleteIfExists(normalizedName)`.
+- `ListProfilesDataAccessInterface`: `listProfileNames()`.
 
-Stores the trimmed display name and a defensive copy of the intolerances. `getName()` returns the display name.
+Storage I/O failures throw the checked `ProfileStorageException`, which interactors catch and turn into user-facing error messages.
 
-### Intolerance
+## Java Interfaces and Data
 
-```java
-Intolerance(String name, List<Ingredient> ingredients)
-```
+### Entities (`entity`)
+- `UserProfile(String name, List<Intolerance> intolerances)` — stores trimmed display name and unmodifiable intolerances; `UserProfile.withAllExcluded(name, intolerances)` also marks all category ingredients excluded.
+- `Intolerance(String name, List<Ingredient> ingredients)` — validates non-blank name, non-empty ingredient list, and no duplicate ingredients.
 
-Stores one group and validates its name and ingredient list.
+### Shared (`use_case.profile_shared`)
+- `ProfileSubmissionData(String profileName, List<IntoleranceInputData> intolerances)`
+- `IntoleranceInputData(String categoryName, List<String> ingredientNames)`
+- `ProfileResultData(String profileName, List<IntoleranceInputData> intolerances)` (plus 1-arg constructor defaulting to `List.of()`)
+- `IntoleranceCatalogue`: `List<Intolerance> getAvailableIntolerances()`
+- `ProfileStorageException`
 
-### CreateProfileInputData
+### Create (`use_case.create_profile`)
+- `CreateProfileInputBoundary`: `void execute(ProfileSubmissionData inputData)` (`CreateProfileInteractor`)
+- `CreateProfileOutputBoundary`: `prepareSuccessView(ProfileResultData)`, `prepareFailView(String)`
 
-```java
-CreateProfileInputData(String profileName, List<IntoleranceInputData> intolerances)
-IntoleranceInputData(String categoryName, List<String> ingredientNames)
-```
-
-Carries the submitted name and selections. Each `IntoleranceInputData` carries one category and its selected ingredients.
-
-### CreateProfileInputBoundary
-
-```java
-void execute(CreateProfileInputData inputData)
-```
-
-`CreateProfileInteractor` implements it.
-
-### IntoleranceCatalogue
-
-```java
-List<Intolerance> getAvailableIntolerances()
-```
-
-Lets the interactor look up categories and their ingredients.
-
-### CreateProfileDataAccessInterface
-
-```java
-boolean saveIfNameAvailable(String normalizedName, UserProfile profile) throws ProfileStorageException
-```
-
-Returns true after a successful save and false if the name is taken. A storage failure throws the checked exception.
-
-### CreateProfileOutputBoundary
-
-```java
-void prepareSuccessView(CreateProfileOutputData outputData)
-void prepareFailView(String message)
-```
-
-The success data is created with `CreateProfileOutputData(String profileName)`.
+### Edit, Load, List, Delete
+- `EditProfileInputBoundary`: `loadProfile(String profileName)`, `editProfile(ProfileSubmissionData inputData)` (`EditProfileInteractor`)
+- `EditProfileOutputBoundary`: `presentLoadedProfile(EditProfileLoadResult)`, `prepareLoadFailView(String)`, `prepareSuccessView(ProfileResultData)`, `prepareFailView(String)`
+- `ListProfilesInputBoundary`: `void execute()` (`ListProfilesInteractor`, sorts display names case-insensitively)
+- `ListProfilesOutputBoundary`: `presentProfileList(List<String> profileNames)`
+- `DeleteProfileInputBoundary`: `void execute(DeleteProfileInputData inputData)` (`DeleteProfileInteractor`)
+- `DeleteProfileOutputBoundary`: `prepareSuccessView(DeleteProfileOutputData)`, `prepareFailView(String)`
