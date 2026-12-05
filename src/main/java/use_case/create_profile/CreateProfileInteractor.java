@@ -3,7 +3,6 @@ package use_case.create_profile;
 import java.util.List;
 import java.util.Locale;
 
-import entity.Ingredient;
 import entity.Intolerance;
 import entity.UserProfile;
 import use_case.profile_shared.IntoleranceCatalogue;
@@ -50,14 +49,8 @@ public class CreateProfileInteractor implements CreateProfileInputBoundary {
             return;
         }
 
-        // A new profile starts with no exclusions.
-        // Mark each checked ingredient as excluded.
-        final UserProfile profile = new UserProfile(trimmedName, intolerances);
-        for (Intolerance intolerance : intolerances) {
-            for (Ingredient ingredient : intolerance.getIngredients()) {
-                profile.exclude(ingredient);
-            }
-        }
+        // Mark each checked ingredient as excluded on the new profile.
+        final UserProfile profile = UserProfile.withAllExcluded(trimmedName, intolerances);
 
         // Use a lowercase storage key so "Home" and "home" count as the same name.
         // Keep the user's capitalization in the confirmation.

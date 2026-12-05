@@ -173,12 +173,6 @@ public class FileProfileDataAccessObject implements CreateProfileDataAccessInter
             }
             intolerances.add(new Intolerance(category.getString("name"), ingredients));
         }
-        final UserProfile profile = new UserProfile(json.getString("name"), intolerances);
-        for (Intolerance intolerance : intolerances) {
-            for (Ingredient ingredient : intolerance.getIngredients()) {
-                profile.exclude(ingredient);
-            }
-        }
-        return profile;
+        return UserProfile.withAllExcluded(json.getString("name"), intolerances);
     }
 }

@@ -1,17 +1,15 @@
 package interface_adapter.edit_profile;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import entity.Intolerance;
 import interface_adapter.IntoleranceOption;
+import interface_adapter.ProfileAdapterHelper;
 import use_case.delete_profile.DeleteProfileInputBoundary;
 import use_case.delete_profile.DeleteProfileInputData;
 import use_case.edit_profile.EditProfileInputBoundary;
 import use_case.list_profiles.ListProfilesInputBoundary;
 import use_case.profile_shared.IntoleranceCatalogue;
-import use_case.profile_shared.IntoleranceInputData;
 import use_case.profile_shared.ProfileSubmissionData;
 
 /**
@@ -39,13 +37,7 @@ public class EditProfileController {
      * @return the available intolerance categories
      */
     public List<IntoleranceOption> getAvailableIntolerances() {
-        final List<IntoleranceOption> options = new ArrayList<>();
-        for (Intolerance intolerance : catalogue.getAvailableIntolerances()) {
-            final List<String> ingredientNames = new ArrayList<>();
-            intolerance.getIngredients().forEach(ingredient -> ingredientNames.add(ingredient.getName()));
-            options.add(new IntoleranceOption(intolerance.getName(), ingredientNames));
-        }
-        return options;
+        return ProfileAdapterHelper.toOptions(catalogue);
     }
 
     /**
@@ -70,10 +62,8 @@ public class EditProfileController {
      * @param selectionsByCategory each ticked category's name, mapped to its ticked ingredient names
      */
     public void saveEdits(String profileName, Map<String, List<String>> selectionsByCategory) {
-        final List<IntoleranceInputData> intolerances = new ArrayList<>();
-        selectionsByCategory.forEach((category, ingredientNames) ->
-                intolerances.add(new IntoleranceInputData(category, ingredientNames)));
-        editProfileUseCaseInteractor.editProfile(new ProfileSubmissionData(profileName, intolerances));
+        editProfileUseCaseInteractor.editProfile(
+                new ProfileSubmissionData(profileName, ProfileAdapterHelper.toInputData(selectionsByCategory)));
     }
 
     /**

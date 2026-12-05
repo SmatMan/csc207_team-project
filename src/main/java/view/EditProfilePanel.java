@@ -46,6 +46,7 @@ public class EditProfilePanel extends JPanel implements EditProfileViewModelList
     private final JButton deleteButton;
 
     private String loadedProfileName;
+    private List<IntoleranceOption> lastSyncedIntolerances;
 
     public EditProfilePanel(EditProfileViewModel editProfileViewModel) {
         super(new BorderLayout(0, Theme.GAP_S));
@@ -101,7 +102,6 @@ public class EditProfilePanel extends JPanel implements EditProfileViewModelList
                 return;
             }
             editProfileController.deleteProfile(loadedProfileName);
-            editProfileController.listProfiles();
         });
 
         final JPanel buttons = new JPanel(new BorderLayout(Theme.GAP_S, 0));
@@ -174,8 +174,13 @@ public class EditProfilePanel extends JPanel implements EditProfileViewModelList
         loadedProfileName = state.getLoadedProfileName();
         setButtonsEnabled(loadedProfileName != null);
 
-        // Clear the checklist when there is no loaded profile, including after deletion.
-        checklist.applySelections(state.getLoadedIntolerances() == null ? List.of() : state.getLoadedIntolerances());
+        // Only sync the checklist when loaded selections change (load, save, clear),
+        // not on list refreshes or failed saves so unsaved ticks are preserved.
+        final List<IntoleranceOption> currentIntolerances = state.getLoadedIntolerances();
+        if (currentIntolerances != lastSyncedIntolerances) {
+            lastSyncedIntolerances = currentIntolerances;
+            checklist.applySelections(currentIntolerances == null ? List.of() : currentIntolerances);
+        }
 
         if (state.getMessage() != null) {
             messageLabel.setForeground(state.isError() ? Theme.PRIMARY_HOVER : Theme.TEXT_MUTED);
