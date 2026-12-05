@@ -57,11 +57,15 @@ public class ApiCall {
             url.append("&maxReadyTime=").append(maxReadyTime);
         }
 
+
         // Parameters that are always sent
         url.append("&addRecipeInformation=true")
                 .append("&addRecipeInstructions=true")
                 .append("&instructionsRequired=true")
                 .append("&fillIngredients=true")
+                .append("&sort=min-missing-ingredients")
+                .append("&ignorePantry=true")
+                .append("&number=").append(100)
                 .append("&apiKey=").append("0a7b9f34c331474f9b21c68ac8692cb5");
 
         //Call the APi and then pass into the parser
