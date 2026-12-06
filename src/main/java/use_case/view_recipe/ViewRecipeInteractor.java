@@ -33,7 +33,11 @@ public class ViewRecipeInteractor implements ViewRecipeInputBoundary {
 
         RecipeDetails details = recipeDataAccessObject.getDetails(id);
         if (details == null) {
-            details = RecipeDetails.builder().build();
+            details = RecipeDetails.builder()
+                    .readyInMinutes(recipe.getReadyInMinutes() > 0 ? recipe.getReadyInMinutes() : null)
+                    .diets(recipe.getDiets())
+                    .steps(recipe.getInstructions())
+                    .build();
         }
         // Quantities come from the details when the service gave them; otherwise just the names.
         final List<IngredientLine> have = details.getUsedLines().isEmpty()
