@@ -37,7 +37,7 @@ public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessI
         ViewRecipeDataAccessInterface {
 
     private static final String ENDPOINT = "https://api.spoonacular.com/recipes/complexSearch";
-    private static final String API_KEY = "0a7b9f34c331474f9b21c68ac8692cb5";
+    private static final String API_KEY = "ef317ad166c340508461a050a03dc40e";
 
     private final HttpClient client = HttpClient.newHttpClient();
     private final SpoonacularRecipeParser parser = new SpoonacularRecipeParser();
