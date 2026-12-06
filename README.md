@@ -42,9 +42,9 @@ As someone deciding what to cook tonight, I want recipes ranked by how few ingre
 
 ### User Story 3
 
-As a vegetarian who is lactose intolerant, I want to set my diet and intolerances once so I'm never shown recipes I can't eat.
+As someone with food allergies or dietary restrictions, I want to create, load, update, and delete saved profiles of ingredients I avoid so my household can keep separate restriction lists without re-selecting them every time.
 
-*Expands into use case: creating a `UserProfile` that saves `Intolerance`*
+*Expands into use case: creating, listing, loading, editing, and deleting `UserProfile` entities that store excluded `Ingredient` items grouped by `Intolerance` category*
 ### User Story 4
 
 As someone who found a recipe I liked, I want to favourite it and delete it later, so that I can return to meals I know work for me instead of searching again.
@@ -77,10 +77,10 @@ Goal: Filter recipes from spoonacular with a `findByIngredients` API call passin
 Lead: Dio
 ### Use Case 3
 
-Goal: Creating `UserProfile` entities that save both `Ingredient` and `Intolerance` entities (`Intolerance` entity holds list of `Ingredient`'s that get excluded)
+Goal: Full CRUD for `UserProfile` entities (`create_profile`, `list_profiles`, `edit_profile`, `delete_profile`) so users can create named profiles, load saved profiles into the checklist, edit excluded `Ingredient` selections within `Intolerance` categories, and delete profiles they no longer need.
 
 Lead: Saihaan 
-> **Note:** the restriction categories, ingredients and diet presets in `src/main/resources/restrictions.json` are a **placeholder**. More or fewer will be added once Dion's Spoonacular API calls produce the full list of ingredients, so the names match what the API uses.
+> **Note:** the restriction categories and ingredients in `src/main/resources/restrictions.json` are a **placeholder**. More or fewer will be added once Dion's Spoonacular API calls produce the full list of ingredients, so the names match what the API uses.
 
 ### Use Case 4
 
