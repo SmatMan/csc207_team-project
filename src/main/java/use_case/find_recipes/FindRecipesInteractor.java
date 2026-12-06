@@ -56,12 +56,28 @@ public class FindRecipesInteractor implements FindRecipesInputBoundary {
 
         final List<FoundRecipe> found = new ArrayList<>();
         for (Recipe recipe : recipes) {
+            RecipeDetails details = result.getDetails(recipe.getId());
+            if (details == null) {
+                details = detailsFrom(recipe);
+            }
             found.add(new FoundRecipe(recipe.getId(), recipe.getName(), recipe.getImage(),
                     names(recipe.getUsedIngredients()), names(recipe.getMissingIngredients()),
-                    result.getDetails(recipe.getId())));
+                    details));
         }
         final boolean moreAvailable = !recipes.isEmpty() && offset + recipes.size() < result.getTotalResults();
         recipesPresenter.prepareSuccessView(new FindRecipesOutputData(ingredients.size(), found, offset, moreAvailable));
+    }
+
+    /**
+     * Time, diets, and steps already stored on the recipe, for a search that did not
+     * return a separate details object.
+     */
+    private static RecipeDetails detailsFrom(Recipe recipe) {
+        return RecipeDetails.builder()
+                .readyInMinutes(recipe.getReadyInMinutes() > 0 ? recipe.getReadyInMinutes() : null)
+                .diets(recipe.getDiets())
+                .steps(recipe.getInstructions())
+                .build();
     }
 
     private static List<String> names(List<Ingredient> ingredients) {
