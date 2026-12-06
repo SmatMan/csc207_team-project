@@ -97,6 +97,28 @@ class IngredientMatcherTest {
     }
 
     @Test
+    void wholeWordBeatsStartOfALongerWord() {
+        // "egg" is a whole word in "Egg yolk" but only the start of "Eggnog".
+        final List<String> names = new java.util.ArrayList<>();
+        for (IngredientSuggestion suggestion : matcher.match("egg", corpus)) {
+            names.add(suggestion.getName());
+        }
+        assertEquals("Eggs", names.get(0));
+        assertTrue(names.contains("Egg yolk"));
+        assertFalse(names.contains("Eggnog"), "the six slots go to whole-word matches first: " + names);
+    }
+
+    @Test
+    void misspellingIsNotMatchedAgainstHalfAWord() {
+        // "chikn" is one letter from "chian", the start of Chianti, but it's chicken that was meant.
+        final List<IngredientSuggestion> suggestions = matcher.match("chikn", corpus);
+        assertEquals("Chicken", suggestions.get(0).getName());
+        for (IngredientSuggestion suggestion : suggestions) {
+            assertNotEquals("Chianti", suggestion.getName());
+        }
+    }
+
+    @Test
     void gibberishAndBlankMatchNothing() {
         assertTrue(matcher.match("xqzzv", corpus).isEmpty());
         assertTrue(matcher.match("   ", corpus).isEmpty());

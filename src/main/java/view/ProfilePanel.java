@@ -55,6 +55,8 @@ public class ProfilePanel extends JPanel implements CreateProfileViewModelListen
     private final JButton deleteButton;
 
     private String openProfileName;
+    // The saved selections last copied into the checklist.
+    private List<IntoleranceOption> lastSyncedIntolerances;
     // The name just submitted with New, opened once the profile has been created.
     private String pendingNewName;
 
@@ -190,8 +192,8 @@ public class ProfilePanel extends JPanel implements CreateProfileViewModelListen
                 "Delete \"" + openProfileName + "\"? This can't be undone.",
                 "Delete profile", JOptionPane.YES_NO_OPTION);
         if (choice == JOptionPane.YES_OPTION) {
+            // The presenter takes the deleted name out of the list, so no refresh is needed.
             editProfileController.deleteProfile(openProfileName);
-            editProfileController.listProfiles();
         }
     }
 
@@ -261,11 +263,14 @@ public class ProfilePanel extends JPanel implements CreateProfileViewModelListen
             suppressSelectionEvent = false;
         }
 
+        // Re-tick the boxes only when the saved selections change (a profile opened, saved or
+        // closed), not on list refreshes or failed saves, so unsaved ticks are kept.
         final String loaded = state.getLoadedProfileName();
-        if (loaded == null || !loaded.equals(openProfileName)) {
-            // A different profile (or none) is open now: show its saved ticks.
-            checklist.applySelections(state.getLoadedIntolerances() == null
-                    ? List.of() : state.getLoadedIntolerances());
+        final List<IntoleranceOption> loadedIntolerances = state.getLoadedIntolerances();
+        if (loadedIntolerances != lastSyncedIntolerances
+                || loaded == null || !loaded.equals(openProfileName)) {
+            lastSyncedIntolerances = loadedIntolerances;
+            checklist.applySelections(loadedIntolerances == null ? List.of() : loadedIntolerances);
         }
         showOpenProfile(loaded);
         if (state.getMessage() != null) {

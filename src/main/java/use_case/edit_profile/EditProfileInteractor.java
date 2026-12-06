@@ -46,19 +46,7 @@ public class EditProfileInteractor implements EditProfileInputBoundary {
             return;
         }
 
-        final List<IntoleranceInputData> intolerances = new ArrayList<>();
-        for (Intolerance intolerance : profile.getIntolerances()) {
-            final List<String> excludedNames = new ArrayList<>();
-            for (Ingredient ingredient : intolerance.getIngredients()) {
-                if (profile.isExcluded(ingredient)) {
-                    excludedNames.add(ingredient.getName());
-                }
-            }
-            if (!excludedNames.isEmpty()) {
-                intolerances.add(new IntoleranceInputData(intolerance.getName(), excludedNames));
-            }
-        }
-        presenter.presentLoadedProfile(new EditProfileLoadResult(profile.getName(), intolerances));
+        presenter.presentLoadedProfile(new EditProfileLoadResult(profile.getName(), toInputData(profile)));
     }
 
     @Override
@@ -78,17 +66,12 @@ public class EditProfileInteractor implements EditProfileInputBoundary {
             return;
         }
 
-        final UserProfile profile = new UserProfile(inputData.getProfileName().trim(), intolerances);
-        for (Intolerance intolerance : intolerances) {
-            for (Ingredient ingredient : intolerance.getIngredients()) {
-                profile.exclude(ingredient);
-            }
-        }
+        final UserProfile profile = UserProfile.withAllExcluded(inputData.getProfileName().trim(), intolerances);
 
         try {
             final boolean replaced = dataAccess.replace(normalizedName, profile);
             if (replaced) {
-                presenter.prepareSuccessView(new ProfileResultData(profile.getName()));
+                presenter.prepareSuccessView(new ProfileResultData(profile.getName(), toInputData(profile)));
             }
             else {
                 presenter.prepareFailView("That profile no longer exists. Try loading it again.");
@@ -97,6 +80,22 @@ public class EditProfileInteractor implements EditProfileInputBoundary {
         catch (ProfileStorageException ex) {
             presenter.prepareFailView("Saving failed. Try saving again.");
         }
+    }
+
+    private static List<IntoleranceInputData> toInputData(UserProfile profile) {
+        final List<IntoleranceInputData> intolerances = new ArrayList<>();
+        for (Intolerance intolerance : profile.getIntolerances()) {
+            final List<String> excludedNames = new ArrayList<>();
+            for (Ingredient ingredient : intolerance.getIngredients()) {
+                if (profile.isExcluded(ingredient)) {
+                    excludedNames.add(ingredient.getName());
+                }
+            }
+            if (!excludedNames.isEmpty()) {
+                intolerances.add(new IntoleranceInputData(intolerance.getName(), excludedNames));
+            }
+        }
+        return intolerances;
     }
 
     // Trim and lowercase the name. A blank name gives null.

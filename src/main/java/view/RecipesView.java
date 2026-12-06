@@ -464,7 +464,7 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
 
         if (keepLooking && state.getRecipes().isEmpty()) {
             // Nothing makeable on these pages yet, but more recipes exist: look further.
-            subtitle.setText("Looking for recipes you have everything for…");
+            subtitle.setText("Looking for recipes you can make…");
             loadMore();
             return;
         }
@@ -481,11 +481,11 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
             subtitle.setText(basedOn(state.getIngredientCount()));
             final boolean filtered = categoryBar.getDishType() != null || categoryBar.getCuisine() != null;
             showMessage("No recipes you can make yet",
-                    "Only recipes you have every ingredient for are shown. "
+                    "Only recipes missing at most one ingredient are shown. "
                             + (filtered ? "Try another category." : "Try adding a few more ingredients."), false);
         }
         else {
-            subtitle.setText(basedOn(state.getIngredientCount()) + "  ·  only recipes you have everything for");
+            subtitle.setText(basedOn(state.getIngredientCount()) + "  ·  missing at most one ingredient");
             showRecipes(state);
             if (finished == Pending.FIRST_PAGE) {
                 scrollPane.getVerticalScrollBar().setValue(0);

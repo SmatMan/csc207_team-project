@@ -54,6 +54,7 @@ public class EditProfilePresenter implements EditProfileOutputBoundary, DeletePr
     @Override
     public void prepareSuccessView(ProfileResultData outputData) {
         final EditProfileState state = editProfileViewModel.getState();
+        state.setLoadedIntolerances(toOptions(outputData.getIntolerances()));
         state.setMessage("Saved changes to \"" + outputData.getProfileName() + "\".");
         state.setError(false);
         editProfileViewModel.notifyStateChanged();
@@ -64,6 +65,13 @@ public class EditProfilePresenter implements EditProfileOutputBoundary, DeletePr
         final EditProfileState state = editProfileViewModel.getState();
         state.setLoadedProfileName(null);
         state.setLoadedIntolerances(null);
+        final List<String> remaining = new ArrayList<>();
+        for (String name : state.getProfileNames()) {
+            if (!name.equalsIgnoreCase(outputData.getProfileName())) {
+                remaining.add(name);
+            }
+        }
+        state.setProfileNames(remaining);
         state.setMessage("Deleted \"" + outputData.getProfileName() + "\".");
         state.setError(false);
         editProfileViewModel.notifyStateChanged();

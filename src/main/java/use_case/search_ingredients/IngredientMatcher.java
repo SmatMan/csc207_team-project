@@ -24,6 +24,10 @@ public class IngredientMatcher {
     // Shared-word matches are a last resort, so only a few are shown.
     private static final int MAX_SIMILAR = 3;
     private static final int MIN_TYPO_LENGTH = 3;
+    // A half-typed last word counts this much of a whole one.
+    private static final double HALF_TYPED_WEIGHT = 0.85;
+    // The nudge for hand-written entries over names harvested from recipes.
+    private static final double CURATED_BONUS = 0.03;
 
     /**
      * Returns the best-matching ingredients for a query, best first.
@@ -74,6 +78,16 @@ public class IngredientMatcher {
     }
 
     private static Scored score(String query, KnownIngredient known, String term, boolean isAlias) {
+        final Scored scored = scoreTerm(query, known, term, isAlias);
+        // Hand-written entries (the ones with aliases) are the everyday staples; names harvested
+        // from recipes have none. A small nudge keeps "Brown rice" above "Rice krispies cereal".
+        if (scored.score > 0 && !known.getAliases().isEmpty()) {
+            return new Scored(known, scored.term, scored.kind, scored.score + CURATED_BONUS);
+        }
+        return scored;
+    }
+
+    private static Scored scoreTerm(String query, KnownIngredient known, String term, boolean isAlias) {
         final String candidate = normalize(term);
 
         if (candidate.equals(query)) {
@@ -81,15 +95,21 @@ public class IngredientMatcher {
         }
         // Prefer short names the query nearly fills ("tomato" -> Tomatoes over Tomato sauce).
         final double fill = (double) query.length() / candidate.length();
-        if (candidate.startsWith(query)) {
+        // The query as complete words ("egg" in "egg yolk") beats the start of a word ("eggnog").
+        if (containsWholeWords(candidate, query)) {
             return isAlias
                     ? new Scored(known, term, MatchKind.ALIAS, 0.70 + 0.05 * fill)
-                    : new Scored(known, term, MatchKind.PREFIX, 0.85 + 0.10 * fill);
+                    : new Scored(known, term, MatchKind.PREFIX, 0.80 + 0.10 * fill);
+        }
+        if (candidate.startsWith(query)) {
+            return isAlias
+                    ? new Scored(known, term, MatchKind.ALIAS, 0.66 + 0.05 * fill)
+                    : new Scored(known, term, MatchKind.PREFIX, 0.75 + 0.10 * fill);
         }
         if (query.length() >= 2 && hasWordStartingWith(candidate, query)) {
             return isAlias
                     ? new Scored(known, term, MatchKind.ALIAS, 0.65)
-                    : new Scored(known, term, MatchKind.PREFIX, 0.75);
+                    : new Scored(known, term, MatchKind.PREFIX, 0.72 + 0.05 * fill);
         }
 
         final double typo = query.length() >= MIN_TYPO_LENGTH ? typoSimilarity(query, candidate) : 0;
@@ -104,16 +124,55 @@ public class IngredientMatcher {
     }
 
     /**
-     * Similarity of the query to the whole candidate, or to the start of it,
-     * so that half-typed misspellings ("brwn") still find "brown rice".
+     * Whether the query appears in the candidate as complete words, e.g. "rice" in "brown rice".
+     */
+    private static boolean containsWholeWords(String candidate, String query) {
+        return (" " + candidate + " ").contains(" " + query + " ");
+    }
+
+    /**
+     * How closely the query matches the candidate allowing for typos, from 0 to 1. Compared
+     * word by word against each run of the candidate's words ("brwn rice" against "brown
+     * rice"), so a misspelling is never matched against half of an unrelated word ("chikn"
+     * against "chian" in Chianti). The last word may be half-typed ("brwn ri"), which counts
+     * a little less than a whole word.
      */
     private static double typoSimilarity(String query, String candidate) {
         double best = similarity(query, candidate);
-        if (query.length() > MIN_TYPO_LENGTH) {
-            for (int length = query.length() - 1; length <= query.length() + 1; length++) {
-                if (length < candidate.length()) {
-                    best = Math.max(best, similarity(query, candidate.substring(0, length)));
+        final String[] queryWords = query.split(" ");
+        final String[] candidateWords = candidate.split(" ");
+        for (int start = 0; start + queryWords.length <= candidateWords.length; start++) {
+            int letters = 0;
+            double weighted = 0;
+            for (int i = 0; i < queryWords.length; i++) {
+                final String queryWord = queryWords[i];
+                final String candidateWord = candidateWords[start + i];
+                double wordSimilarity = similarity(queryWord, candidateWord);
+                final boolean last = i == queryWords.length - 1;
+                if (last && queryWord.length() >= MIN_TYPO_LENGTH) {
+                    wordSimilarity = Math.max(wordSimilarity, HALF_TYPED_WEIGHT * prefixSimilarity(queryWord, candidateWord));
                 }
+                else if (last) {
+                    // One or two letters typed: they just need to start the word.
+                    wordSimilarity = Math.max(wordSimilarity, candidateWord.startsWith(queryWord) ? HALF_TYPED_WEIGHT : 0);
+                }
+                weighted += wordSimilarity * queryWord.length();
+                letters += queryWord.length();
+            }
+            best = Math.max(best, weighted / letters);
+        }
+        return best;
+    }
+
+    /**
+     * Similarity of a word to the start of another word about as long as it ("chikc" against
+     * "chick" in chicken).
+     */
+    private static double prefixSimilarity(String word, String candidateWord) {
+        double best = 0;
+        for (int length = word.length() - 1; length <= word.length() + 1; length++) {
+            if (length > 0 && length < candidateWord.length()) {
+                best = Math.max(best, similarity(word, candidateWord.substring(0, length)));
             }
         }
         return best;

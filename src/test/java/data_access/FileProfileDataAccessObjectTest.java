@@ -1,5 +1,6 @@
 package data_access;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -111,5 +112,16 @@ class FileProfileDataAccessObjectTest {
                 new FileProfileDataAccessObject(tempDir.resolve("profiles.json").toString());
 
         assertFalse(dataAccess.deleteIfExists("nobody"));
+    }
+
+    @Test
+    void listProfileNamesReturnsSavedDisplayNamesAfterCreateAndDelete() throws ProfileStorageException {
+        final FileProfileDataAccessObject dataAccess =
+                new FileProfileDataAccessObject(tempDir.resolve("profiles.json").toString());
+        dataAccess.saveIfNameAvailable("home", new UserProfile("Home", List.of()));
+        dataAccess.saveIfNameAvailable("work", new UserProfile("Work", List.of()));
+        dataAccess.deleteIfExists("home");
+
+        assertEquals(List.of("Work"), dataAccess.listProfileNames());
     }
 }
