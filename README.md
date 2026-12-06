@@ -30,7 +30,7 @@ This project is an application where you can input ingredients that you have in 
 
 ### User Story 1
 
-As a student with a half-empty fridge, I want to add, edit and remove the ingredients I have, so that the app knows what I can cook without me retyping everything each time.
+As a student with a half-empty fridge, I want to add and remove the ingredients I have, so that the app knows what I can cook without me retyping everything each time.
 
 *Expands into use cases: Creating items in, and modifying Pantry and Ingredient entities*
 
