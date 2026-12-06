@@ -12,16 +12,18 @@ import entity.Pantry;
  * ingredients, and which of them are expiring soon) as plain strings, so the
  * presenter never touches entities.
  */
-public class PantryOutputData {
+public final class PantryOutputData {
 
+    /** The names of every ingredient, in pantry order. */
     private final List<String> ingredientNames = new ArrayList<>();
+    /** The names of the ingredients marked as expiring soon. */
     private final List<String> expiringIngredientNames = new ArrayList<>();
 
     /**
      * Takes a snapshot of the given pantry.
      * @param pantry the user's pantry
      */
-    public PantryOutputData(Pantry pantry) {
+    public PantryOutputData(final Pantry pantry) {
         for (Ingredient ingredient : pantry.getIngredients()) {
             ingredientNames.add(ingredient.getName());
         }
@@ -30,10 +32,18 @@ public class PantryOutputData {
         }
     }
 
+    /**
+     * Returns the names of every ingredient in the pantry.
+     * @return the ingredient names, in pantry order
+     */
     public List<String> getIngredientNames() {
         return Collections.unmodifiableList(ingredientNames);
     }
 
+    /**
+     * Returns the names of the ingredients marked as expiring soon.
+     * @return the expiring ingredient names, in pantry order
+     */
     public List<String> getExpiringIngredientNames() {
         return Collections.unmodifiableList(expiringIngredientNames);
     }
