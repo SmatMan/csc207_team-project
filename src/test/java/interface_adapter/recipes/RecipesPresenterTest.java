@@ -27,16 +27,18 @@ class RecipesPresenterTest {
     }
 
     @Test
-    void recipesMissingAnyNumberOfIngredientsAreShown() {
+    void recipesMissingMoreThanOneAreHiddenButCountedForPaging() {
         presenter.prepareSuccessView(new FindRecipesOutputData(1,
                 List.of(recipe(1), missingSaltAndPepper(2), missingSalt(3)), 0, true));
 
+        // Missing nothing or one ingredient is shown; missing two is not.
         final List<RecipesState.RecipeCard> cards = viewModel.getState().getRecipes();
-        assertEquals(List.of(1, 2, 3), List.of(cards.get(0).getId(), cards.get(1).getId(), cards.get(2).getId()));
+        assertEquals(List.of(1, 3), List.of(cards.get(0).getId(), cards.get(1).getId()));
+        // The next page starts after all three recipes received, not the two shown.
         assertEquals(3, viewModel.getState().getFetchedCount());
 
         presenter.prepareSuccessView(new FindRecipesOutputData(1, List.of(missingSaltAndPepper(4)), 3, true));
-        assertEquals(4, viewModel.getState().getRecipes().size());
+        assertEquals(2, viewModel.getState().getRecipes().size());
         assertEquals(4, viewModel.getState().getFetchedCount());
     }
 

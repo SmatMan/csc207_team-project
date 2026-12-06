@@ -11,10 +11,17 @@ import use_case.find_recipes.FoundRecipe;
 
 /**
  * The Presenter for the Find Recipes Use Case. The first page replaces the recipes shown;
- * later pages are added after them. Every recipe the search returns is shown, however many
- * ingredients it still needs. Details are formatted for display here.
+ * later pages are added after them. Only recipes missing at most {@link #MAX_MISSING}
+ * ingredients are shown. Details are formatted for display here.
  */
 public class RecipesPresenter implements FindRecipesOutputBoundary {
+
+    /**
+     * The most ingredients a recipe may need beyond the pantry and still be shown. Recipe
+     * names rarely match the pantry exactly ("vanilla extract" vs "Vanilla"), so requiring
+     * every ingredient hid almost every recipe.
+     */
+    public static final int MAX_MISSING = 1;
 
     private final RecipesViewModel recipesViewModel;
 
@@ -35,6 +42,10 @@ public class RecipesPresenter implements FindRecipesOutputBoundary {
             }
         }
         for (FoundRecipe recipe : response.getRecipes()) {
+            // Show only recipes that need at most one thing beyond the pantry.
+            if (recipe.getMissingIngredients().size() > MAX_MISSING) {
+                continue;
+            }
             // A recipe can turn up on two pages if results shift between requests; show it once.
             if (shown.add(recipe.getId())) {
                 cards.add(card(recipe));

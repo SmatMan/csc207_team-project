@@ -67,7 +67,7 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
     private static final int LOAD_MORE_DISTANCE = 200;
     // How far to scroll before the categories hide or come back, so small jiggles don't toggle them.
     private static final int SCROLL_THRESHOLD = 12;
-    // A page can add nothing when every recipe on it was already shown.
+    // Only recipes with every ingredient in the pantry are shown, so a page can add nothing.
     // Fetch at most this many such pages in a row before asking the user to keep looking.
     private static final int MAX_EMPTY_PAGES = 3;
     // How long the mouse rests on a card before its preview appears, and the preview's size.
@@ -480,11 +480,12 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
         else if (state.getRecipes().isEmpty()) {
             subtitle.setText(basedOn(state.getIngredientCount()));
             final boolean filtered = categoryBar.getDishType() != null || categoryBar.getCuisine() != null;
-            showMessage("No recipes found",
-                    filtered ? "Try another category." : "Try adding a few more ingredients.", false);
+            showMessage("No recipes you can make yet",
+                    "Only recipes missing at most one ingredient are shown. "
+                            + (filtered ? "Try another category." : "Try adding a few more ingredients."), false);
         }
         else {
-            subtitle.setText(basedOn(state.getIngredientCount()));
+            subtitle.setText(basedOn(state.getIngredientCount()) + "  ·  missing at most one ingredient");
             showRecipes(state);
             if (finished == Pending.FIRST_PAGE) {
                 scrollPane.getVerticalScrollBar().setValue(0);
