@@ -13,9 +13,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.json.JSONException;
-import org.json.JSONObject;
-
 import entity.Ingredient;
 import entity.Recipe;
 import use_case.find_recipes.FindRecipesDataAccessInterface;
@@ -26,51 +23,48 @@ import use_case.find_recipes.RecipeSearchResult;
 import use_case.view_recipe.ViewRecipeDataAccessInterface;
 
 /**
- * DAO that finds recipes through the Spoonacular API, using the existing
- * {@link ApiCall} (use case 2) unchanged. It remembers the recipes it found, so opening
- * one doesn't call the API again.
+ * DAO that finds recipes through the Spoonacular API. It remembers the recipes it found,
+ * so opening one does not call the API again.
  *
- * <p>ApiCall returns one batch of recipes per search (fewest missing ingredients first) and
- * can't page. So a search makes the call once and keeps the whole batch, and every page is
- * a slice of it: scrolling costs no API quota (issue #33). Searching again with the same
- * ingredients and cuisine reuses the batch too. ApiCall takes a cuisine but no dish type, so
- * the dish type is ignored, and picking one doesn't call the API again.</p>
- *
- * <p>Each page is requested with the offset and count the use case asks for. A dish type
- * or cuisine is added only when the filter has one. A repeated request for the same page
- * is served from memory.</p>
+ * <p>A search makes one call for a batch of {@link #BATCH_SIZE} recipes (fewest missing
+ * ingredients first) and keeps it, and every page is a slice of it: scrolling costs no API
+ * quota (issue #33). Searching again with the same ingredients, dish type and cuisine reuses
+ * the batch too. A dish type or cuisine is sent only when the filter has one.</p>
  */
 public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessInterface,
         ViewRecipeDataAccessInterface {
 
+    /**
+     * How many recipes one search fetches. Spoonacular charges points per recipe returned,
+     * and the free plan allows 50 points a day, so this is kept small.
+     */
+    public static final int BATCH_SIZE = 20;
+
     private static final String ENDPOINT = "https://api.spoonacular.com/recipes/complexSearch";
     private static final String API_KEY = "ef317ad166c340508461a050a03dc40e";
-
-    private final HttpClient client = HttpClient.newHttpClient();
-    private final SpoonacularRecipeParser parser = new SpoonacularRecipeParser();
-
-    // Searches run on a background thread and recipes are opened on the Swing thread.
-    private final Map<Integer, Recipe> found = new ConcurrentHashMap<>();
+    private static final String LOAD_FAILED = "Couldn't load recipes. Check your connection, or try again later.";
 
     /**
-     * Fetches one batch of recipes for some ingredients and a cuisine (null for any).
+     * Fetches one batch of recipes for some ingredients and a filter.
      */
     interface RecipeSource {
-        List<Recipe> search(List<Ingredient> ingredients, String cuisine);
+        List<Recipe> search(List<Ingredient> ingredients, RecipeFilter filter) throws RecipeSearchException;
     }
 
     private final RecipeSource source;
 
+    // Searches run on a background thread and recipes are opened on the Swing thread.
+    private final Map<Integer, Recipe> found = new ConcurrentHashMap<>();
+
     // The last search's whole batch, and what it was searched with, for serving later pages.
     private List<Recipe> batch = new ArrayList<>();
-    private int batchTotal;
     private String batchKey;
 
     /**
-     * Finds recipes with Spoonacular, through {@link ApiCall}.
+     * Finds recipes with the Spoonacular API.
      */
     public SpoonacularRecipeDataAccessObject() {
-        this((ingredients, cuisine) -> ApiCall.MakeAPICall(ingredients, null, null, cuisine, 0));
+        this(new SpoonacularSource());
     }
 
     /**
@@ -84,73 +78,33 @@ public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessI
     @Override
     public synchronized RecipeSearchResult findRecipes(List<Ingredient> ingredients, RecipeFilter filter,
                                                        int offset, int count) throws RecipeSearchException {
-        final String cuisine = filter == null ? null : filter.getCuisine();
-        final String key = searchKey(ingredients, cuisine);
-        // Only different ingredients or a different cuisine call the API; every page is a slice.
+        final RecipeFilter applied = filter == null ? RecipeFilter.NONE : filter;
+        if (ingredients == null || ingredients.isEmpty()) {
+            return new RecipeSearchResult(new ArrayList<>(), 0);
+        }
+        final String key = searchKey(ingredients, applied);
+        // Only a different pantry or filter calls the API; every page is a slice.
         if (!key.equals(batchKey)) {
-            batch = search(ingredients, cuisine);
+            batch = search(ingredients, applied);
             batchKey = key;
         }
-        return new RecipeSearchResult(new ArrayList<>(batch), batchTotal);
+        final int from = Math.min(Math.max(0, offset), batch.size());
+        final int to = Math.min(from + Math.max(0, count), batch.size());
+        return new RecipeSearchResult(new ArrayList<>(batch.subList(from, to)), batch.size());
     }
 
-    private List<Recipe> search(List<Ingredient> ingredients, RecipeFilter filter, int offset, int count)
-            throws RecipeSearchException {
-        if (ingredients == null || ingredients.isEmpty()) {
-            batchTotal = 0;
-            return new ArrayList<>();
-        }
-        final HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(buildUrl(ingredients, filter, offset, count)))
-                .GET()
-                .build();
+    private List<Recipe> search(List<Ingredient> ingredients, RecipeFilter filter) throws RecipeSearchException {
         try {
-            final List<Recipe> recipes = source.search(ingredients, cuisine);
+            final List<Recipe> recipes = source.search(ingredients, filter);
             for (Recipe recipe : recipes) {
                 found.put(recipe.getId(), recipe);
             }
             return new ArrayList<>(recipes);
         }
-        catch (JSONException | IOException ex) {
-            throw new RecipeSearchException(
-                    "Couldn't load recipes. Check your connection, or try again later.", ex);
+        catch (RuntimeException ex) {
+            // Unexpected replies (e.g. JSON the parser can't read) surface here.
+            throw new RecipeSearchException(LOAD_FAILED, ex);
         }
-        catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new RecipeSearchException(
-                    "Couldn't load recipes. Check your connection, or try again later.", ex);
-        }
-    }
-
-    private String buildUrl(List<Ingredient> ingredients, RecipeFilter filter, int offset, int count) {
-        final List<String> names = new ArrayList<>();
-        for (Ingredient ingredient : ingredients) {
-            names.add(encode(ingredient.getName()));
-        }
-        final StringBuilder url = new StringBuilder(ENDPOINT);
-        url.append("?includeIngredients=").append(String.join(",", names));
-        appendIfPresent(url, "type", filter.getDishType());
-        appendIfPresent(url, "cuisine", filter.getCuisine());
-        url.append("&addRecipeInformation=true")
-                .append("&addRecipeInstructions=true")
-                .append("&instructionsRequired=true")
-                .append("&fillIngredients=true")
-                .append("&sort=min-missing-ingredients")
-                .append("&ignorePantry=true")
-                .append("&offset=").append(offset)
-                .append("&number=").append(count)
-                .append("&apiKey=").append(encode(API_KEY));
-        return url.toString();
-    }
-
-    private static void appendIfPresent(StringBuilder url, String parameter, String value) {
-        if (value != null && !value.isBlank()) {
-            url.append('&').append(parameter).append('=').append(encode(value));
-        }
-    }
-
-    private static String encode(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     /**
@@ -177,5 +131,69 @@ public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessI
     @Override
     public RecipeDetails getDetails(int recipeId) {
         return null;
+    }
+
+    /**
+     * Fetches a batch from the Spoonacular complexSearch endpoint.
+     */
+    private static final class SpoonacularSource implements RecipeSource {
+
+        private final HttpClient client = HttpClient.newHttpClient();
+        private final SpoonacularRecipeParser parser = new SpoonacularRecipeParser();
+
+        @Override
+        public List<Recipe> search(List<Ingredient> ingredients, RecipeFilter filter) throws RecipeSearchException {
+            final HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(buildUrl(ingredients, filter)))
+                    .GET()
+                    .build();
+            try {
+                final HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() != 200) {
+                    // e.g. 402 once the daily points limit is reached.
+                    throw new RecipeSearchException(LOAD_FAILED,
+                            new IOException("Recipe service returned status " + response.statusCode()
+                                    + ": " + response.body()));
+                }
+                return parser.parse(response.body());
+            }
+            catch (IOException ex) {
+                throw new RecipeSearchException(LOAD_FAILED, ex);
+            }
+            catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new RecipeSearchException(LOAD_FAILED, ex);
+            }
+        }
+
+        private static String buildUrl(List<Ingredient> ingredients, RecipeFilter filter) {
+            final List<String> names = new ArrayList<>();
+            for (Ingredient ingredient : ingredients) {
+                names.add(encode(ingredient.getName()));
+            }
+            final StringBuilder url = new StringBuilder(ENDPOINT);
+            url.append("?includeIngredients=").append(String.join(",", names));
+            appendIfPresent(url, "type", filter.getDishType());
+            appendIfPresent(url, "cuisine", filter.getCuisine());
+            url.append("&addRecipeInformation=true")
+                    .append("&addRecipeInstructions=true")
+                    .append("&instructionsRequired=true")
+                    .append("&fillIngredients=true")
+                    .append("&sort=min-missing-ingredients")
+                    .append("&ignorePantry=true")
+                    .append("&number=").append(BATCH_SIZE)
+                    .append("&apiKey=").append(encode(API_KEY));
+            return url.toString();
+        }
+
+        private static void appendIfPresent(StringBuilder url, String parameter, String value) {
+            if (value != null && !value.isBlank()) {
+                url.append('&').append(parameter).append('=').append(encode(value));
+            }
+        }
+
+        private static String encode(String value) {
+            return URLEncoder.encode(value, StandardCharsets.UTF_8);
+        }
     }
 }
