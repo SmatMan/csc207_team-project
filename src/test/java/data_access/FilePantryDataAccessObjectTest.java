@@ -65,4 +65,25 @@ class FilePantryDataAccessObjectTest {
         final Pantry pantry = new FilePantryDataAccessObject(file.toString()).getPantry();
         assertEquals(List.of(new Ingredient("Rice")), pantry.getExpiringIngredients());
     }
+
+    @Test
+    void expiringIngredientNamesComeFromTheSavedPantry() {
+        final String path = tempDir.resolve("pantry.json").toString();
+        final Pantry pantry = new Pantry();
+        pantry.add(new Ingredient("Rice"));
+        pantry.add(new Ingredient("Spinach"));
+        pantry.setExpiring(new Ingredient("spinach"), true);
+        new FilePantryDataAccessObject(path).save(pantry);
+
+        assertEquals(List.of("Spinach"), new FilePantryDataAccessObject(path).getExpiringIngredientNames());
+    }
+
+    @Test
+    void inMemoryDaoReportsExpiringIngredientNames() {
+        final InMemoryPantryDataAccessObject dao = new InMemoryPantryDataAccessObject();
+        assertTrue(dao.getExpiringIngredientNames().isEmpty());
+        dao.getPantry().add(new Ingredient("Milk"));
+        dao.getPantry().setExpiring(new Ingredient("Milk"), true);
+        assertEquals(List.of("Milk"), dao.getExpiringIngredientNames());
+    }
 }

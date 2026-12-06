@@ -1,4 +1,4 @@
-# Project Name
+# Leftasty
 
 ## Team Information
 
@@ -67,7 +67,7 @@ I don't want to go through the effort of adding all the ingredients, I just want
 ## Use Cases
 
 ### Use Case 1
-Goal: Manage a `Pantry` entity storing Ingredient entities.
+Goal: Add, remove and view the ingredients I have at home, and have them remembered the next time I open the app.
 
 Lead: Arjun
 ### Use Case 2
@@ -93,7 +93,7 @@ Goal: Creating/Deleting `RecipeList` entities
 
 ### Use Case 6
 
-Goal: Mark `Ingredient` as expiring to prioritize
+Goal: Mark ingredients that are about to go off, and see recipes that use them first.
 
 Lead: Arjun
 

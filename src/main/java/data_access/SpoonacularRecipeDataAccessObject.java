@@ -26,8 +26,15 @@ import use_case.find_recipes.RecipeSearchResult;
 import use_case.view_recipe.ViewRecipeDataAccessInterface;
 
 /**
- * DAO that finds recipes through the Spoonacular API. It remembers the recipes it found,
- * so opening one does not call the API again.
+ * DAO that finds recipes through the Spoonacular API, using the existing
+ * {@link ApiCall} (use case 2) unchanged. It remembers the recipes it found, so opening
+ * one doesn't call the API again.
+ *
+ * <p>ApiCall returns one batch of recipes per search (fewest missing ingredients first) and
+ * can't page. So a search makes the call once and keeps the whole batch, and every page is
+ * a slice of it: scrolling costs no API quota (issue #33). Searching again with the same
+ * ingredients and cuisine reuses the batch too. ApiCall takes a cuisine but no dish type, so
+ * the dish type is ignored, and picking one doesn't call the API again.</p>
  *
  * <p>Each page is requested with the offset and count the use case asks for. A dish type
  * or cuisine is added only when the filter has one. A repeated request for the same page
@@ -45,20 +52,43 @@ public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessI
     // Searches run on a background thread and recipes are opened on the Swing thread.
     private final Map<Integer, Recipe> found = new ConcurrentHashMap<>();
 
-    // The last page requested, and what it was searched with, so that page is not fetched again.
+    /**
+     * Fetches one batch of recipes for some ingredients and a cuisine (null for any).
+     */
+    interface RecipeSource {
+        List<Recipe> search(List<Ingredient> ingredients, String cuisine);
+    }
+
+    private final RecipeSource source;
+
+    // The last search's whole batch, and what it was searched with, for serving later pages.
     private List<Recipe> batch = new ArrayList<>();
     private int batchTotal;
     private String batchKey;
 
+    /**
+     * Finds recipes with Spoonacular, through {@link ApiCall}.
+     */
+    public SpoonacularRecipeDataAccessObject() {
+        this((ingredients, cuisine) -> ApiCall.MakeAPICall(ingredients, null, null, cuisine, 0));
+    }
+
+    /**
+     * Finds recipes from the given source; tests pass a fake so they don't use the API.
+     * @param source where batches of recipes come from
+     */
+    SpoonacularRecipeDataAccessObject(RecipeSource source) {
+        this.source = source;
+    }
+
     @Override
     public synchronized RecipeSearchResult findRecipes(List<Ingredient> ingredients, RecipeFilter filter,
                                                        int offset, int count) throws RecipeSearchException {
-        final RecipeFilter applied = filter == null ? RecipeFilter.NONE : filter;
-        final int safeOffset = Math.max(0, offset);
-        final int safeCount = Math.max(1, count);
-        final String key = searchKey(ingredients, applied) + "|" + safeOffset + "|" + safeCount;
+        final String cuisine = filter == null ? null : filter.getCuisine();
+        final String key = searchKey(ingredients, cuisine);
+        // Only different ingredients or a different cuisine call the API; every page is a slice.
         if (!key.equals(batchKey)) {
-            batch = search(ingredients, applied, safeOffset, safeCount);
+            batch = search(ingredients, cuisine);
             batchKey = key;
         }
         return new RecipeSearchResult(new ArrayList<>(batch), batchTotal);
@@ -75,17 +105,7 @@ public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessI
                 .GET()
                 .build();
         try {
-            final HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) {
-                throw new RecipeSearchException(
-                        "Couldn't load recipes. Check your connection, or try again later.",
-                        new IOException("Recipe service returned status " + response.statusCode()));
-            }
-
-            final String body = response.body();
-            final List<Recipe> recipes = parser.parse(body);
-            final JSONObject root = new JSONObject(body);
-            batchTotal = root.has("totalResults") ? root.getInt("totalResults") : offset + recipes.size();
+            final List<Recipe> recipes = source.search(ingredients, cuisine);
             for (Recipe recipe : recipes) {
                 found.put(recipe.getId(), recipe);
             }

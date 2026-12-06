@@ -5,21 +5,31 @@ import entity.Pantry;
 import use_case.pantry.PantryOutputData;
 
 /**
- * The Set Expiring Interactor: marks or unmarks a pantry ingredient as expiring soon.
+ * The Set Expiring Interactor: marks or unmarks a pantry ingredient as
+ * expiring soon.
  */
-public class SetExpiringInteractor implements SetExpiringInputBoundary {
+public final class SetExpiringInteractor implements SetExpiringInputBoundary {
+
+    /** Where the pantry is loaded from and saved to. */
     private final SetExpiringDataAccessInterface pantryDataAccessObject;
+    /** Where the result is reported. */
     private final SetExpiringOutputBoundary pantryPresenter;
 
-    public SetExpiringInteractor(SetExpiringDataAccessInterface pantryDataAccessInterface,
-                                 SetExpiringOutputBoundary setExpiringOutputBoundary) {
-        this.pantryDataAccessObject = pantryDataAccessInterface;
-        this.pantryPresenter = setExpiringOutputBoundary;
+    /**
+     * Creates the interactor.
+     * @param dataAccess where the pantry is loaded from and saved to
+     * @param outputBoundary where the result is reported
+     */
+    public SetExpiringInteractor(
+            final SetExpiringDataAccessInterface dataAccess,
+            final SetExpiringOutputBoundary outputBoundary) {
+        this.pantryDataAccessObject = dataAccess;
+        this.pantryPresenter = outputBoundary;
     }
 
     @Override
-    public void execute(SetExpiringInputData setExpiringInputData) {
-        final String name = setExpiringInputData.getIngredientName();
+    public void execute(final SetExpiringInputData inputData) {
+        final String name = inputData.getIngredientName();
         if (name == null || name.isBlank()) {
             pantryPresenter.prepareFailView("No ingredient was chosen.");
             return;
@@ -27,10 +37,10 @@ public class SetExpiringInteractor implements SetExpiringInputBoundary {
 
         final Pantry pantry = pantryDataAccessObject.getPantry();
         final Ingredient ingredient = new Ingredient(name);
-        if (!pantry.setExpiring(ingredient, setExpiringInputData.isExpiring())) {
-            pantryPresenter.prepareFailView("\"" + ingredient.getName() + "\" is not in your pantry.");
-        }
-        else {
+        if (!pantry.setExpiring(ingredient, inputData.isExpiring())) {
+            pantryPresenter.prepareFailView("\"" + ingredient.getName()
+                    + "\" is not in your pantry.");
+        } else {
             pantryDataAccessObject.save(pantry);
             pantryPresenter.prepareSuccessView(new PantryOutputData(pantry));
         }
