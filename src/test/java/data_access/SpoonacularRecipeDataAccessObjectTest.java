@@ -22,8 +22,8 @@ class SpoonacularRecipeDataAccessObjectTest {
     private boolean failing;
 
     private final SpoonacularRecipeDataAccessObject dao = new SpoonacularRecipeDataAccessObject(
-            (ingredients, cuisine) -> {
-                calls.add(cuisine);
+            (ingredients, filter) -> {
+                calls.add(filter.getCuisine());
                 if (failing) {
                     throw new IllegalStateException("402 daily limit");
                 }
@@ -69,17 +69,18 @@ class SpoonacularRecipeDataAccessObjectTest {
     @Test
     void sameSearchAgainReusesTheBatch() throws RecipeSearchException {
         dao.findRecipes(pantry("eggs", "rice"), RecipeFilter.NONE, 0, 10);
-        // Same pantry in another order and case, and a dish type, which the API call ignores.
-        dao.findRecipes(pantry("Rice", "EGGS"), new RecipeFilter("main course", null), 0, 10);
+        // Same pantry in another order and case.
+        dao.findRecipes(pantry("Rice", "EGGS"), RecipeFilter.NONE, 0, 10);
         assertEquals(1, calls.size());
     }
 
     @Test
-    void newIngredientsOrCuisineCallAgain() throws RecipeSearchException {
+    void newIngredientsOrFilterCallAgain() throws RecipeSearchException {
         dao.findRecipes(pantry("eggs"), RecipeFilter.NONE, 0, 10);
         dao.findRecipes(pantry("eggs", "rice"), RecipeFilter.NONE, 0, 10);
         dao.findRecipes(pantry("eggs", "rice"), new RecipeFilter(null, "Italian"), 0, 10);
-        assertEquals(java.util.Arrays.asList(null, null, "Italian"), calls);
+        dao.findRecipes(pantry("eggs", "rice"), new RecipeFilter("main course", "Italian"), 0, 10);
+        assertEquals(java.util.Arrays.asList(null, null, "Italian", "Italian"), calls);
     }
 
     @Test

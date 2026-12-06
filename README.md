@@ -30,6 +30,8 @@ Leftasty is a desktop app for deciding what to cook with what you already have. 
 
 As a student with a half-empty fridge, I want to add and remove the ingredients I have, so that the app knows what I can cook without me retyping everything each time.
 
+*Expands into use cases: Creating items in, and modifying Pantry and Ingredient entities*
+
 ### User Story 2
 
 As someone deciding what to cook tonight, I want recipes ranked by how few extra ingredients they need, so that I can cook without a grocery run.
