@@ -23,9 +23,10 @@ import use_case.view_recipe.ViewRecipeDataAccessInterface;
  * one doesn't call the API again.
  *
  * <p>ApiCall returns one batch of recipes per search (fewest missing ingredients first) and
- * can't page. So the first page of a search makes the call and keeps the whole batch, and
- * later pages are slices of it: scrolling costs no API quota (issue #33). ApiCall takes a
- * cuisine but no dish type, so the dish type is ignored.</p>
+ * can't page. So a search makes the call once and keeps the whole batch, and every page is
+ * a slice of it: scrolling costs no API quota (issue #33). Searching again with the same
+ * ingredients and cuisine reuses the batch too. ApiCall takes a cuisine but no dish type, so
+ * the dish type is ignored, and picking one doesn't call the API again.</p>
  *
  * <p>Each recipe's time, diets and steps become its {@link RecipeDetails}. Spoonacular can
  * also send the score, health score, servings, summary and ingredient amounts; once ApiCall
@@ -38,17 +39,41 @@ public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessI
     private final Map<Integer, Recipe> found = new ConcurrentHashMap<>();
     private final Map<Integer, RecipeDetails> foundDetails = new ConcurrentHashMap<>();
 
+    /**
+     * Fetches one batch of recipes for some ingredients and a cuisine (null for any).
+     */
+    interface RecipeSource {
+        List<Recipe> search(List<Ingredient> ingredients, String cuisine);
+    }
+
+    private final RecipeSource source;
+
     // The last search's whole batch, and what it was searched with, for serving later pages.
     private List<Recipe> batch = new ArrayList<>();
     private String batchKey;
+
+    /**
+     * Finds recipes with Spoonacular, through {@link ApiCall}.
+     */
+    public SpoonacularRecipeDataAccessObject() {
+        this((ingredients, cuisine) -> ApiCall.MakeAPICall(ingredients, null, null, cuisine, 0));
+    }
+
+    /**
+     * Finds recipes from the given source; tests pass a fake so they don't use the API.
+     * @param source where batches of recipes come from
+     */
+    SpoonacularRecipeDataAccessObject(RecipeSource source) {
+        this.source = source;
+    }
 
     @Override
     public synchronized RecipeSearchResult findRecipes(List<Ingredient> ingredients, RecipeFilter filter,
                                                        int offset, int count) throws RecipeSearchException {
         final String cuisine = filter == null ? null : filter.getCuisine();
         final String key = searchKey(ingredients, cuisine);
-        // A new search (or a later page of a search we no longer have) calls the API once.
-        if (offset == 0 || !key.equals(batchKey)) {
+        // Only different ingredients or a different cuisine call the API; every page is a slice.
+        if (!key.equals(batchKey)) {
             batch = search(ingredients, cuisine);
             batchKey = key;
         }
@@ -64,7 +89,7 @@ public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessI
 
     private List<Recipe> search(List<Ingredient> ingredients, String cuisine) throws RecipeSearchException {
         try {
-            final List<Recipe> recipes = ApiCall.MakeAPICall(ingredients, null, null, cuisine, 0);
+            final List<Recipe> recipes = source.search(ingredients, cuisine);
             for (Recipe recipe : recipes) {
                 found.put(recipe.getId(), recipe);
                 foundDetails.put(recipe.getId(), details(recipe));
