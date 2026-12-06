@@ -22,7 +22,6 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.SwingConstants;
 
 import interface_adapter.recipe_detail.RecipeDetailController;
 import interface_adapter.recipe_detail.RecipeDetailState;
@@ -191,7 +190,8 @@ public class RecipeDetailView extends JPanel implements RecipeDetailViewModelLis
     }
 
     private static JComponent sourceLink(String name, String url) {
-        final JButton link = Styles.clickable(new JButton("View the full recipe at " + (name.isBlank() ? "the source" : name)));
+        final JButton link = Styles.clickable(
+                new JButton("View the full recipe at " + (name.isBlank() ? "the source" : name)));
         link.putClientProperty("JButton.buttonType", "toolBarButton");
         link.setFont(Theme.font(Weight.MEDIUM, Theme.SIZE_BODY));
         link.setForeground(Theme.PRIMARY_HOVER);

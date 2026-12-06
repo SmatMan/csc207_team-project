@@ -168,7 +168,8 @@ public class CategoryBar extends JPanel {
         // The mouse wheel scrolls the row sideways, since it can't scroll up or down.
         scrollPane.setWheelScrollingEnabled(false);
         scrollPane.addMouseWheelListener(new SmoothSideScroll(scrollPane.getHorizontalScrollBar()));
-        final int height = row.getPreferredSize().height + scrollPane.getHorizontalScrollBar().getPreferredSize().height;
+        final int height = row.getPreferredSize().height
+                + scrollPane.getHorizontalScrollBar().getPreferredSize().height;
         scrollPane.setPreferredSize(new Dimension(0, height));
         scrollPane.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
         return scrollPane;

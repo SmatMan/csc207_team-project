@@ -122,7 +122,8 @@ public class AddIngredientPanel extends JPanel implements SearchIngredientsViewM
             public void focusLost(FocusEvent evt) {
                 // Switching windows is temporary; clicking another control in the app closes the search.
                 final Component other = evt.getOppositeComponent();
-                if (!evt.isTemporary() && (other == null || !SwingUtilities.isDescendingFrom(other, AddIngredientPanel.this))) {
+                if (!evt.isTemporary()
+                        && (other == null || !SwingUtilities.isDescendingFrom(other, AddIngredientPanel.this))) {
                     close();
                 }
             }

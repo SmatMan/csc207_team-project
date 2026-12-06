@@ -42,7 +42,8 @@ public class FindRecipesInteractor implements FindRecipesInputBoundary {
         final int offset = Math.max(0, findRecipesInputData.getOffset());
         final RecipeSearchResult result;
         try {
-            result = recipeDataAccessObject.findRecipes(ingredients, findRecipesInputData.getFilter(), offset, PAGE_SIZE);
+            result = recipeDataAccessObject.findRecipes(
+                    ingredients, findRecipesInputData.getFilter(), offset, PAGE_SIZE);
         }
         catch (RecipeSearchException ex) {
             recipesPresenter.prepareFailView(ex.getMessage());
@@ -65,7 +66,8 @@ public class FindRecipesInteractor implements FindRecipesInputBoundary {
                     details));
         }
         final boolean moreAvailable = !recipes.isEmpty() && offset + recipes.size() < result.getTotalResults();
-        recipesPresenter.prepareSuccessView(new FindRecipesOutputData(ingredients.size(), found, offset, moreAvailable));
+        recipesPresenter.prepareSuccessView(
+                new FindRecipesOutputData(ingredients.size(), found, offset, moreAvailable));
     }
 
     /**
