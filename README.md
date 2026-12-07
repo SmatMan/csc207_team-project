@@ -42,7 +42,7 @@ As someone with food allergies or dietary restrictions, I want to save, update a
 
 ### User Story 4
 
-As someone who found a recipe I liked, I want to save it to a list and remove it later, so that I can return to meals I know work for me instead of searching again.
+As someone who found a recipe I liked, I want to add it to my favourites and remove it later, so that I can return to meals I know work for me instead of searching again.
 
 ### User Story 5
 
@@ -50,7 +50,7 @@ As someone with perishable food in my fridge, I want to mark ingredients that ar
 
 ### User Story 6
 
-As someone who doesn't want to enter my whole pantry, I want to search for recipes directly, so that I can use the app as a plain recipe finder.
+I would like to use an app which is well designed and pleasant to look at.
 
 ### User Story 7
 
@@ -129,19 +129,31 @@ As someone adding ingredients quickly, I want the app to recognize what I type e
 - 3b. / 4a. / 5a. Saving or deleting fails: the system asks the user to try again and the saved profiles are unchanged.
 - 4b. The profile was deleted in the meantime: the system asks the user to load it again.
 
-### Use Case 4: Save recipes to a list
+### Use Case 4: Save recipes to my favourites
 
 - **Lead:** Michael
 - **Primary actor:** User
-- **Trigger:** The user asks to save a recipe they are viewing to a list, or to remove it from one.
-- **Success outcome:** The list contains, or no longer contains, the recipe.
+- **Trigger:** The user asks to add a recipe they are viewing to their favourites, or to remove it.
+- **Success outcome:** The favourites list contains, or no longer contains, the recipe.
 
-### Use Case 5: Create and delete recipe lists *(planned)*
+### Use Case 5: Use a well-designed, pleasant app
 
-- **Lead:** Planned
+- **Lead:** Alex
 - **Primary actor:** User
-- **Trigger:** The user asks to create a new named list or delete an existing one.
-- **Success outcome:** The user's set of recipe lists reflects the change.
+- **Trigger:** The user opens the app and moves between their pantry, profiles and recipes.
+- **Success outcome:** Every screen shares one consistent look, responds straight away and always shows what to do next.
+
+**Main success scenario:**
+
+1. The app opens with one theme throughout: the same colours, fonts, spacing and icons on every screen.
+2. The sidebar holds the Ingredients and Profile tabs; the main area shows recipes as a grid of cards with photos.
+3. The user hovers over a recipe card and sees a preview; clicking it opens the recipe, and the sidebar switches to that recipe's ingredients.
+4. Slow work (searching for recipes, loading photos) runs in the background, so the window never freezes, and more recipes load as the user scrolls.
+
+**Extensions:**
+
+- 1a. There is nothing to show yet (an empty pantry, no recipes found): the screen explains why and what to do next instead of staying blank.
+- 4a. Recipes can't be loaded: the system shows a clear message and a way to try again, keeping anything already shown.
 
 ### Use Case 6: Mark ingredients as expiring
 
@@ -191,7 +203,7 @@ As someone adding ingredients quickly, I want the app to recognize what I type e
 | Dion | Use Case 2 |
 | Saihaan | Use Case 3 |
 | Michael | Use Case 4 |
-| Alex | Use Case 7; the front end shared by all use cases (theme, sidebar, views) |
+| Alex | Use Case 5, Use Case 7; the front end shared by all use cases (theme, sidebar, views) |
 
 ---
 
