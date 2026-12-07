@@ -28,6 +28,7 @@ public class Main {
                     .addFindRecipesUseCase()
                     .addViewRecipeUseCase()
                     .addPantryUseCases()
+                    .addFavouritesUseCases()
                     .addSearchIngredientsUseCase()
                     .addCreateProfileUseCase()
                     .addEditProfileUseCase()

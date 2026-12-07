@@ -14,11 +14,7 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 
-import data_access.FileProfileDataAccessObject;
-import data_access.FileIngredientCorpusDataAccessObject;
-import data_access.FileIntoleranceCatalogue;
-import data_access.FilePantryDataAccessObject;
-import data_access.SpoonacularRecipeDataAccessObject;
+import data_access.*;
 import entity.KnownIngredient;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.create_profile.CreateProfileController;
@@ -27,6 +23,9 @@ import interface_adapter.create_profile.CreateProfileViewModel;
 import interface_adapter.edit_profile.EditProfileController;
 import interface_adapter.edit_profile.EditProfilePresenter;
 import interface_adapter.edit_profile.EditProfileViewModel;
+import interface_adapter.favourites.FavouritesController;
+import interface_adapter.favourites.FavouritesPresenter;
+import interface_adapter.favourites.FavouritesViewModel;
 import interface_adapter.pantry.PantryController;
 import interface_adapter.pantry.PantryPresenter;
 import interface_adapter.pantry.PantryViewModel;
@@ -39,6 +38,8 @@ import interface_adapter.recipes.RecipesViewModel;
 import interface_adapter.search_ingredients.SearchIngredientsController;
 import interface_adapter.search_ingredients.SearchIngredientsPresenter;
 import interface_adapter.search_ingredients.SearchIngredientsViewModel;
+import use_case.add_favourite.AddFavouriteInputBoundary;
+import use_case.add_favourite.AddFavouriteInteractor;
 import use_case.add_ingredient.AddIngredientInputBoundary;
 import use_case.add_ingredient.AddIngredientInteractor;
 import use_case.create_profile.CreateProfileInputBoundary;
@@ -53,9 +54,13 @@ import use_case.find_recipes.FindRecipesInteractor;
 import use_case.find_recipes.FindRecipesOutputBoundary;
 import use_case.list_profiles.ListProfilesInputBoundary;
 import use_case.list_profiles.ListProfilesInteractor;
+import use_case.load_favourites.LoadFavouritesInputBoundary;
+import use_case.load_favourites.LoadFavouritesInteractor;
 import use_case.profile_shared.IntoleranceCatalogue;
 import use_case.load_pantry.LoadPantryInputBoundary;
 import use_case.load_pantry.LoadPantryInteractor;
+import use_case.remove_favourite.RemoveFavouriteInputBoundary;
+import use_case.remove_favourite.RemoveFavouriteInteractor;
 import use_case.remove_ingredient.RemoveIngredientInputBoundary;
 import use_case.remove_ingredient.RemoveIngredientInteractor;
 import use_case.search_ingredients.SearchIngredientsInputBoundary;
@@ -99,6 +104,12 @@ public class AppBuilder {
 
     // The user's pantry is saved to pantry.json.
     final FilePantryDataAccessObject pantryDataAccessObject = new FilePantryDataAccessObject("pantry.json");
+
+    // The user's favourite recipes are saved to favourites.json.
+    private final FileFavouritesDataAccessObject favouritesDataAccessObject =
+            new FileFavouritesDataAccessObject("favourites.json");
+    private final FavouritesViewModel favouritesViewModel = new FavouritesViewModel();
+    private FavouritesController favouritesController;
 
     // Every ingredient the app knows about (a placeholder until the API's ingredient list is available).
     final FileIngredientCorpusDataAccessObject ingredientCorpusDataAccessObject =
@@ -234,6 +245,29 @@ public class AppBuilder {
         addIngredientPanel.setPantryController(pantryController);
 
         pantryController.loadPantry();
+        return this;
+    }
+
+    /**
+     * Adds the favourites use cases (load, add and remove), then loads the saved favourites.
+     * @return this builder
+     */
+    public AppBuilder addFavouritesUseCases() {
+        final FavouritesPresenter favouritesPresenter = new FavouritesPresenter(favouritesViewModel);
+
+        final LoadFavouritesInputBoundary loadFavouritesInteractor =
+                new LoadFavouritesInteractor(favouritesDataAccessObject, favouritesPresenter);
+        final AddFavouriteInputBoundary addFavouriteInteractor =
+                new AddFavouriteInteractor(favouritesDataAccessObject, favouritesPresenter);
+        final RemoveFavouriteInputBoundary removeFavouriteInteractor =
+                new RemoveFavouriteInteractor(favouritesDataAccessObject, favouritesPresenter);
+
+        favouritesController = new FavouritesController(
+                loadFavouritesInteractor, addFavouriteInteractor, removeFavouriteInteractor);
+        // TODO (front end): hand favouritesController to the favourites panel and the heart buttons here, e.g.
+        // recipesView.setFavouritesController(favouritesController);
+
+        favouritesController.loadFavourites();
         return this;
     }
 
