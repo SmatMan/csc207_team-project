@@ -23,10 +23,13 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 
+import interface_adapter.favourites.FavouritesController;
+import interface_adapter.favourites.FavouritesViewModel;
 import interface_adapter.recipe_detail.RecipeDetailController;
 import interface_adapter.recipe_detail.RecipeDetailState;
 import interface_adapter.recipe_detail.RecipeDetailViewModel;
 import interface_adapter.recipe_detail.RecipeDetailViewModelListener;
+import view.components.HeartIcon;
 import view.components.RecipeHtml;
 import view.components.RoundedPhoto;
 import view.components.ScrollablePanel;
@@ -51,10 +54,22 @@ public class RecipeDetailView extends JPanel implements RecipeDetailViewModelLis
     private final JPanel content = new ScrollablePanel();
     private final JScrollPane scrollPane;
 
-    public RecipeDetailView(RecipeDetailViewModel recipeDetailViewModel) {
+    // Adds the open recipe to the favourites, or removes it.
+    private final FavouritesViewModel favouritesViewModel;
+    private FavouritesController favouritesController;
+    private final JButton favouriteButton = Styles.clickable(Styles.secondaryButton(new JButton()));
+
+    /**
+     * Creates the recipe screen.
+     * @param recipeDetailViewModel the open recipe
+     * @param favouritesViewModel the favourites, watched so the favourite button shows the right state
+     */
+    public RecipeDetailView(RecipeDetailViewModel recipeDetailViewModel, FavouritesViewModel favouritesViewModel) {
         super(new BorderLayout(0, Theme.GAP_M));
         this.recipeDetailViewModel = recipeDetailViewModel;
         this.recipeDetailViewModel.addListener(this);
+        this.favouritesViewModel = favouritesViewModel;
+        favouritesViewModel.addListener(this::updateFavouriteButton);
         setOpaque(false);
         setBorder(BorderFactory.createEmptyBorder(Theme.GAP_XL, Theme.GAP_XL + 4, 0, Theme.GAP_XL));
 
@@ -63,9 +78,14 @@ public class RecipeDetailView extends JPanel implements RecipeDetailViewModelLis
         back.setIcon(UiIcons.get(UiIcons.BACK, 16, Theme.TEXT));
         back.setIconTextGap(Theme.GAP_S);
         back.addActionListener(evt -> recipeDetailController.back());
-        final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        favouriteButton.setIconTextGap(Theme.GAP_S);
+        favouriteButton.addActionListener(evt -> toggleFavourite());
+        favouriteButton.setVisible(false);
+
+        final JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
-        top.add(back);
+        top.add(back, BorderLayout.WEST);
+        top.add(favouriteButton, BorderLayout.EAST);
 
         content.setOpaque(false);
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
@@ -85,8 +105,42 @@ public class RecipeDetailView extends JPanel implements RecipeDetailViewModelLis
         this.recipeDetailController = recipeDetailController;
     }
 
+    public void setFavouritesController(FavouritesController favouritesController) {
+        this.favouritesController = favouritesController;
+    }
+
+    private void toggleFavourite() {
+        final RecipeDetailState state = recipeDetailViewModel.getState();
+        if (favouritesController == null || state.getError() != null) {
+            return;
+        }
+        if (favouritesViewModel.getState().isFavourite(state.getId())) {
+            favouritesController.removeFavourite(state.getId());
+        }
+        else {
+            favouritesController.addFavourite(state.getId(), state.getTitle(), state.getImageUrl());
+        }
+    }
+
+    /**
+     * Shows "Add to favourites" or "In favourites" for the open recipe; hidden when no recipe is shown.
+     */
+    private void updateFavouriteButton() {
+        final RecipeDetailState state = recipeDetailViewModel.getState();
+        final boolean showing = state.getError() == null && !state.getTitle().isEmpty();
+        favouriteButton.setVisible(showing);
+        if (!showing) {
+            return;
+        }
+        final boolean favourite = favouritesViewModel.getState().isFavourite(state.getId());
+        favouriteButton.setText(favourite ? "In favourites" : "Add to favourites");
+        favouriteButton.setIcon(new HeartIcon(16, favourite, favourite ? Theme.PRIMARY : Theme.TEXT));
+        favouriteButton.setToolTipText(favourite ? "Remove from favourites" : null);
+    }
+
     @Override
     public void stateChanged() {
+        updateFavouriteButton();
         final RecipeDetailState state = recipeDetailViewModel.getState();
         content.removeAll();
         if (state.getError() != null) {

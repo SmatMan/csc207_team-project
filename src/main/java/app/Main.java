@@ -22,6 +22,7 @@ public class Main {
                     .addPantryView()
                     .addAddIngredientView()
                     .addProfileView()
+                    .addFavouritesView()
                     .addRecipeDetailView()
                     .addSidebarView()
                     .addRecipesView()
