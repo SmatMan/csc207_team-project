@@ -73,6 +73,7 @@ import use_case.view_recipe.ViewRecipeInputBoundary;
 import use_case.view_recipe.ViewRecipeInteractor;
 import use_case.view_recipe.ViewRecipeOutputBoundary;
 import view.AddIngredientPanel;
+import view.FavouritesPanel;
 import view.ProfilePanel;
 import view.PantryPanel;
 import view.RecipeDetailView;
@@ -135,6 +136,7 @@ public class AppBuilder {
     private CreateProfileViewModel createProfileViewModel;
     private EditProfileViewModel editProfileViewModel;
     private ProfilePanel profilePanel;
+    private FavouritesPanel favouritesPanel;
     private SearchIngredientsViewModel searchIngredientsViewModel;
     private AddIngredientPanel addIngredientPanel;
     private SidebarView sidebarView;
@@ -201,6 +203,15 @@ public class AppBuilder {
     }
 
     /**
+     * Adds the Favourites tab. Must be called before {@link #addSidebarView()}.
+     * @return this builder
+     */
+    public AppBuilder addFavouritesView() {
+        favouritesPanel = new FavouritesPanel(favouritesViewModel);
+        return this;
+    }
+
+    /**
      * Build the Profile tab before calling {@link #addSidebarView()}.
      * @return this builder
      */
@@ -217,7 +228,7 @@ public class AppBuilder {
      * @return this builder
      */
     public AppBuilder addSidebarView() {
-        sidebarView = new SidebarView(pantryPanel, profilePanel, addIngredientPanel,
+        sidebarView = new SidebarView(pantryPanel, profilePanel, favouritesPanel, addIngredientPanel,
                 recipeIngredientsPanel, viewManagerModel);
         return this;
     }
@@ -264,8 +275,9 @@ public class AppBuilder {
 
         favouritesController = new FavouritesController(
                 loadFavouritesInteractor, addFavouriteInteractor, removeFavouriteInteractor);
-        // TODO (front end): hand favouritesController to the favourites panel and the heart buttons here, e.g.
-        // recipesView.setFavouritesController(favouritesController);
+        favouritesPanel.setFavouritesController(favouritesController);
+        recipesView.setFavouritesController(favouritesController);
+        recipeDetailView.setFavouritesController(favouritesController);
 
         favouritesController.loadFavourites();
         return this;
@@ -314,7 +326,7 @@ public class AppBuilder {
      */
     public AppBuilder addRecipesView() {
         recipesViewModel = new RecipesViewModel();
-        recipesView = new RecipesView(recipesViewModel, pantryViewModel);
+        recipesView = new RecipesView(recipesViewModel, pantryViewModel, favouritesViewModel);
         cardPanel.add(recipesView, RecipesViewModel.VIEW_NAME);
         return this;
     }
@@ -339,7 +351,7 @@ public class AppBuilder {
      */
     public AppBuilder addRecipeDetailView() {
         recipeDetailViewModel = new RecipeDetailViewModel();
-        recipeDetailView = new RecipeDetailView(recipeDetailViewModel);
+        recipeDetailView = new RecipeDetailView(recipeDetailViewModel, favouritesViewModel);
         recipeIngredientsPanel = new RecipeIngredientsPanel(recipeDetailViewModel, ingredientIcons);
         cardPanel.add(recipeDetailView, RecipeDetailViewModel.VIEW_NAME);
         return this;
@@ -360,6 +372,7 @@ public class AppBuilder {
                 new RecipeDetailController(viewRecipeInteractor, viewManagerModel);
         recipesView.setRecipeDetailController(recipeDetailController);
         recipeDetailView.setRecipeDetailController(recipeDetailController);
+        favouritesPanel.setRecipeDetailController(recipeDetailController);
         return this;
     }
 

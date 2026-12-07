@@ -18,7 +18,9 @@ import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -38,12 +40,15 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
+import interface_adapter.favourites.FavouritesController;
+import interface_adapter.favourites.FavouritesViewModel;
 import interface_adapter.pantry.PantryViewModel;
 import interface_adapter.recipe_detail.RecipeDetailController;
 import interface_adapter.recipes.RecipesController;
 import interface_adapter.recipes.RecipesState;
 import interface_adapter.recipes.RecipesViewModel;
 import interface_adapter.recipes.RecipesViewModelListener;
+import view.components.FavouriteBadge;
 import view.components.FloatingHeaderPanel;
 import view.components.RecipeHtml;
 import view.components.RoundedPhoto;
@@ -129,13 +134,22 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
     private final JLabel messageText = new JLabel("", SwingConstants.CENTER);
     private final JButton retryButton = Styles.clickable(Styles.secondaryButton(new JButton("Try again")));
 
+    // Favourites: the heart on each card, by recipe id, redrawn when the favourites change.
+    private final FavouritesViewModel favouritesViewModel;
+    private FavouritesController favouritesController;
+    private final Map<Integer, FavouriteBadge> hearts = new HashMap<>();
+
     /**
      * Creates the recipes view.
      * @param recipesViewModel the view model holding the recipes found
      * @param pantryViewModel the pantry's view model, watched so recipes follow the pantry
+     * @param favouritesViewModel the favourites, watched so each card's heart stays filled in or empty
      */
-    public RecipesView(RecipesViewModel recipesViewModel, PantryViewModel pantryViewModel) {
+    public RecipesView(RecipesViewModel recipesViewModel, PantryViewModel pantryViewModel,
+                       FavouritesViewModel favouritesViewModel) {
         super(new BorderLayout());
+        this.favouritesViewModel = favouritesViewModel;
+        favouritesViewModel.addListener(this::favouritesChanged);
         this.recipesViewModel = recipesViewModel;
         this.recipesViewModel.addListener(this);
         this.pantryViewModel = pantryViewModel;
@@ -203,6 +217,46 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
 
     public void setRecipeDetailController(RecipeDetailController recipeDetailController) {
         this.recipeDetailController = recipeDetailController;
+    }
+
+    public void setFavouritesController(FavouritesController favouritesController) {
+        this.favouritesController = favouritesController;
+    }
+
+    /**
+     * Makes the heart for a card, filled in if the recipe is already a favourite.
+     */
+    private FavouriteBadge heartFor(RecipesState.RecipeCard recipe) {
+        final FavouriteBadge heart = new FavouriteBadge(
+                favouritesViewModel.getState().isFavourite(recipe.getId()), () -> toggleFavourite(recipe));
+        hearts.put(recipe.getId(), heart);
+        return heart;
+    }
+
+    private void toggleFavourite(RecipesState.RecipeCard recipe) {
+        if (favouritesController == null) {
+            return;
+        }
+        hidePreview();
+        if (favouritesViewModel.getState().isFavourite(recipe.getId())) {
+            favouritesController.removeFavourite(recipe.getId());
+        }
+        else {
+            favouritesController.addFavourite(recipe.getId(), recipe.getTitle(), recipe.getImageUrl());
+        }
+    }
+
+    /**
+     * Fills in or empties every card's heart to match the favourites.
+     */
+    private void favouritesChanged() {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(this::favouritesChanged);
+            return;
+        }
+        for (Map.Entry<Integer, FavouriteBadge> entry : hearts.entrySet()) {
+            entry.getValue().setFavourite(favouritesViewModel.getState().isFavourite(entry.getKey()));
+        }
     }
 
     private void openRecipe(int recipeId) {
@@ -515,6 +569,7 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
         final int cardHeight = IMAGE_HEIGHT + BASE_TEXT_HEIGHT + (anyDetails ? DETAILS_ROW_HEIGHT : 0);
 
         grid.removeAll();
+        hearts.clear();
         for (RecipesState.RecipeCard recipe : state.getRecipes()) {
             grid.add(new RecipeCardPanel(recipe, cardHeight, this));
         }
@@ -643,7 +698,8 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
             // A plain label shortens itself with "..." when too long; the preview shows the whole recipe.
             text.add(label(missing, Theme.font(Weight.REGULAR, Theme.SIZE_CAPTION + 1), Theme.TEXT_MUTED));
 
-            add(new RecipePhoto(recipe.getImageUrl(), recipe.getRatingText(), recipe.getHealthText()),
+            add(new RecipePhoto(recipe.getImageUrl(), recipe.getRatingText(), recipe.getHealthText(),
+                            owner.heartFor(recipe)),
                     BorderLayout.NORTH);
             add(text, BorderLayout.CENTER);
             setPreferredSize(new Dimension(CARD_WIDTH, height));
@@ -743,7 +799,7 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
 
     /**
      * The recipe photo, filling the top of the card with its top corners rounded, with a
-     * small white pill showing Spoonacular's score and health score when known.
+     * small white pill showing Spoonacular's score and health score when known, and a heart at the top right.
      */
     private static final class RecipePhoto extends RoundedPhoto {
 
@@ -752,8 +808,12 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
         private final String rating;
         private final String health;
 
-        private RecipePhoto(String url, String rating, String health) {
+        private RecipePhoto(String url, String rating, String health, FavouriteBadge heart) {
             super(url, new Dimension(CARD_WIDTH, IMAGE_HEIGHT), Theme.ARC_CARD, true);
+            // The heart sits in the top right corner, opposite the scores.
+            setLayout(null);
+            heart.setBounds(CARD_WIDTH - FavouriteBadge.SIZE - 10, 10, FavouriteBadge.SIZE, FavouriteBadge.SIZE);
+            add(heart);
             this.rating = rating;
             this.health = health;
         }
