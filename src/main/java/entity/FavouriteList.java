@@ -1,18 +1,13 @@
 package entity;
 
 /**
- * A list used to store favourite recipes in a profile. Only one instance can exist and already exists upon
- * startup.
+ * The recipes the user has favourited. The app keeps one of these, always called "Favourites".
  */
 public class FavouriteList extends RecipeList {
 
+    public static final String NAME = "Favourites";
+
     public FavouriteList() {
-        super("Favourites");
+        super(NAME);
     }
-
-    public FavouriteList(String name) {
-        super(name);
-    }
-
-
 }
