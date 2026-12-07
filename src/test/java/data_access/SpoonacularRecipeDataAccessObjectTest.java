@@ -2,10 +2,13 @@ package data_access;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import entity.Ingredient;
 import entity.Recipe;
 import org.junit.jupiter.api.Test;
+import use_case.find_recipes.IngredientLine;
+import use_case.find_recipes.RecipeDetails;
 import use_case.find_recipes.RecipeFilter;
 import use_case.find_recipes.RecipeSearchException;
 import use_case.find_recipes.RecipeSearchResult;
@@ -32,7 +35,11 @@ class SpoonacularRecipeDataAccessObjectTest {
                     batch.add(new Recipe(id, "Recipe " + id, null, 0, null,
                             List.of(), List.of(), List.of(), null));
                 }
-                return batch;
+                // Recipe 1 comes with its ingredient amounts.
+                final RecipeDetails details = RecipeDetails.builder()
+                        .usedLines(List.of(new IngredientLine("eggs", 2.0, "", "2 eggs")))
+                        .build();
+                return new SpoonacularRecipeParser.Batch(batch, Map.of(1, details));
             });
 
     private static List<Ingredient> pantry(String... names) {
@@ -49,6 +56,15 @@ class SpoonacularRecipeDataAccessObjectTest {
             ids.add(recipe.getId());
         }
         return ids;
+    }
+
+    @Test
+    void openingARecipeGivesTheDetailsFromTheSearch() throws RecipeSearchException {
+        final RecipeSearchResult page = dao.findRecipes(pantry("eggs"), RecipeFilter.NONE, 0, 10);
+
+        assertEquals(2.0, page.getDetails(1).getUsedLines().get(0).getAmount());
+        assertEquals(2.0, dao.getDetails(1).getUsedLines().get(0).getAmount());
+        assertNull(dao.getDetails(2));
     }
 
     @Test

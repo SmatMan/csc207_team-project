@@ -23,8 +23,9 @@ import use_case.find_recipes.RecipeSearchResult;
 import use_case.view_recipe.ViewRecipeDataAccessInterface;
 
 /**
- * DAO that finds recipes through the Spoonacular API. It remembers the recipes it found,
- * so opening one does not call the API again.
+ * DAO that finds recipes through the Spoonacular API. It remembers the recipes it found, with
+ * their details (ingredient amounts, scores, times, servings, summary), so opening one does
+ * not call the API again.
  *
  * <p>A search makes one call for a batch of {@link #BATCH_SIZE} recipes (fewest missing
  * ingredients first) and keeps it, and every page is a slice of it: scrolling costs no API
@@ -48,13 +49,15 @@ public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessI
      * Fetches one batch of recipes for some ingredients and a filter.
      */
     interface RecipeSource {
-        List<Recipe> search(List<Ingredient> ingredients, RecipeFilter filter) throws RecipeSearchException;
+        SpoonacularRecipeParser.Batch search(List<Ingredient> ingredients, RecipeFilter filter)
+                throws RecipeSearchException;
     }
 
     private final RecipeSource source;
 
     // Searches run on a background thread and recipes are opened on the Swing thread.
     private final Map<Integer, Recipe> found = new ConcurrentHashMap<>();
+    private final Map<Integer, RecipeDetails> foundDetails = new ConcurrentHashMap<>();
 
     // The last search's whole batch, and what it was searched with, for serving later pages.
     private List<Recipe> batch = new ArrayList<>();
@@ -90,16 +93,17 @@ public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessI
         }
         final int from = Math.min(Math.max(0, offset), batch.size());
         final int to = Math.min(from + Math.max(0, count), batch.size());
-        return new RecipeSearchResult(new ArrayList<>(batch.subList(from, to)), batch.size());
+        return new RecipeSearchResult(new ArrayList<>(batch.subList(from, to)), batch.size(), foundDetails);
     }
 
     private List<Recipe> search(List<Ingredient> ingredients, RecipeFilter filter) throws RecipeSearchException {
         try {
-            final List<Recipe> recipes = source.search(ingredients, filter);
-            for (Recipe recipe : recipes) {
+            final SpoonacularRecipeParser.Batch result = source.search(ingredients, filter);
+            for (Recipe recipe : result.getRecipes()) {
                 found.put(recipe.getId(), recipe);
             }
-            return new ArrayList<>(recipes);
+            foundDetails.putAll(result.getDetailsById());
+            return new ArrayList<>(result.getRecipes());
         }
         catch (RuntimeException ex) {
             // Unexpected replies (e.g. JSON the parser can't read) surface here.
@@ -130,7 +134,7 @@ public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessI
 
     @Override
     public RecipeDetails getDetails(int recipeId) {
-        return null;
+        return foundDetails.get(recipeId);
     }
 
     /**
@@ -142,7 +146,8 @@ public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessI
         private final SpoonacularRecipeParser parser = new SpoonacularRecipeParser();
 
         @Override
-        public List<Recipe> search(List<Ingredient> ingredients, RecipeFilter filter) throws RecipeSearchException {
+        public SpoonacularRecipeParser.Batch search(List<Ingredient> ingredients, RecipeFilter filter)
+                throws RecipeSearchException {
             final HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(buildUrl(ingredients, filter)))
                     .GET()
@@ -155,7 +160,7 @@ public class SpoonacularRecipeDataAccessObject implements FindRecipesDataAccessI
                             new IOException("Recipe service returned status " + response.statusCode()
                                     + ": " + response.body()));
                 }
-                return parser.parse(response.body());
+                return parser.parseBatch(response.body());
             }
             catch (IOException ex) {
                 throw new RecipeSearchException(LOAD_FAILED, ex);
