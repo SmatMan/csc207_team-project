@@ -45,15 +45,41 @@ public class Recipe {
         this.instructions = instructions == null ? new ArrayList<>() : instructions;
     }
 
-    public int getId() { return id; }
-    public String getName() { return name; }
-    public String getImage() { return imageURL; }
-    public int getReadyInMinutes() { return readyInMinutes; }
-    public List<String> getInstructions() { return instructions; }
-    public List<String> getDiets() {return diets;}
-    public List<Ingredient> getIngredients() { return ingredients; }
-    public List<Ingredient> getMissingIngredients() { return missingIngredients; }
-    public List<Ingredient> getUsedIngredients() { return usedIngredients; }
+    public int getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getImage() {
+        return imageURL;
+    }
+
+    public int getReadyInMinutes() {
+        return readyInMinutes;
+    }
+
+    public List<String> getInstructions() {
+        return instructions;
+    }
+
+    public List<String> getDiets() {
+        return diets;
+    }
+
+    public List<Ingredient> getIngredients() {
+        return ingredients;
+    }
+
+    public List<Ingredient> getMissingIngredients() {
+        return missingIngredients;
+    }
+
+    public List<Ingredient> getUsedIngredients() {
+        return usedIngredients;
+    }
 
     @Override
     public String toString() {

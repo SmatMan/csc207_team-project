@@ -248,7 +248,8 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
         final JLayeredPane layers = SwingUtilities.getRootPane(previewCard).getLayeredPane();
         preview = buildPreview(previewRecipe);
         final Dimension size = preview.getPreferredSize();
-        final Rectangle card = SwingUtilities.convertRectangle(previewCard.getParent(), previewCard.getBounds(), layers);
+        final Rectangle card = SwingUtilities.convertRectangle(
+                previewCard.getParent(), previewCard.getBounds(), layers);
         final int gap = Theme.GAP_S;
         int x = card.x + card.width + gap;
         if (x + size.width > layers.getWidth() - gap) {
@@ -656,7 +657,8 @@ public class RecipesView extends JPanel implements RecipesViewModelListener {
                 @Override
                 public void mouseExited(MouseEvent evt) {
                     // Moving onto a child also counts as leaving, so check where the mouse really is.
-                    if (!contains(SwingUtilities.convertPoint(evt.getComponent(), evt.getPoint(), RecipeCardPanel.this))) {
+                    if (!contains(SwingUtilities.convertPoint(
+                            evt.getComponent(), evt.getPoint(), RecipeCardPanel.this))) {
                         owner.hidePreview();
                     }
                 }

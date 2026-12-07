@@ -20,33 +20,32 @@ public class RecipeList {
     /**
      * Returns true if RecipeList is empty and false otherwise.
      */
-    public boolean isEmpty(){
+    public boolean isEmpty() {
         return recipeIds.isEmpty();
     }
 
     /**
      * Returns the name of the RecipeList
      */
-    public String getName(){
+    public String getName() {
         return name;
     }
 
     /**
      * Returns a list of recipeIds
      */
-    public List<String> getRecipeIds(){
+    public List<String> getRecipeIds() {
         return new ArrayList<>(recipeIds);
     }
 
     /**
      * Adds a recipeId to RecipeList only if recipeId isn't already in RecipeList
      */
-    public void addRecipeId(String recipeId){
-        if(recipeId == null || recipeId.isBlank())
-        {
+    public void addRecipeId(String recipeId) {
+        if (recipeId == null || recipeId.isBlank()) {
             return;
         }
-        if(!recipeIds.contains(recipeId)) {
+        if (!recipeIds.contains(recipeId)) {
             recipeIds.add(recipeId);
         }
     }
@@ -55,11 +54,11 @@ public class RecipeList {
      * Remove and return a recipeId from RecipeList
      */
     public String removeRecipeId(String recipeId) {
-            int index = recipeIds.indexOf(recipeId);
-            if (index == -1) {
-                return null;
-            }
-            return recipeIds.remove(index);
+        int index = recipeIds.indexOf(recipeId);
+        if (index == -1) {
+            return null;
+        }
+        return recipeIds.remove(index);
     }
 
     /**
@@ -76,16 +75,16 @@ public class RecipeList {
     /**
      * Returns a list of recipeIds that either equal or contain search, not case-sensitive.
      */
-    public List<String> searchRecipeIds(String search){
+    public List<String> searchRecipeIds(String search) {
         String lowerSearch = search.toLowerCase();
         List<String> searchResults = new ArrayList<>();
-        for(String recipeId:recipeIds){
+        for (String recipeId : recipeIds) {
             String lowerId = recipeId.toLowerCase();
-            if(lowerId.contains(lowerSearch)){
+            if (lowerId.contains(lowerSearch)) {
                 searchResults.add(recipeId);
             }
         }
-        if(!searchResults.isEmpty()){
+        if (!searchResults.isEmpty()) {
             return searchResults;
         }
         return new ArrayList<>();
@@ -94,11 +93,11 @@ public class RecipeList {
     /**
      * Add all recipes in recipeList into this RecipeList.
      */
-    public void mergeRecipeList(RecipeList recipeList){
+    public void mergeRecipeList(RecipeList recipeList) {
         if (recipeList == null) {
             return;
         }
-        for(String recipeId:recipeList.getRecipeIds()){
+        for (String recipeId : recipeList.getRecipeIds()) {
             this.addRecipeId(recipeId);
         }
     }

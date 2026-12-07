@@ -150,11 +150,13 @@ public class IngredientMatcher {
                 double wordSimilarity = similarity(queryWord, candidateWord);
                 final boolean last = i == queryWords.length - 1;
                 if (last && queryWord.length() >= MIN_TYPO_LENGTH) {
-                    wordSimilarity = Math.max(wordSimilarity, HALF_TYPED_WEIGHT * prefixSimilarity(queryWord, candidateWord));
+                    wordSimilarity = Math.max(wordSimilarity,
+                            HALF_TYPED_WEIGHT * prefixSimilarity(queryWord, candidateWord));
                 }
                 else if (last) {
                     // One or two letters typed: they just need to start the word.
-                    wordSimilarity = Math.max(wordSimilarity, candidateWord.startsWith(queryWord) ? HALF_TYPED_WEIGHT : 0);
+                    wordSimilarity = Math.max(wordSimilarity,
+                            candidateWord.startsWith(queryWord) ? HALF_TYPED_WEIGHT : 0);
                 }
                 weighted += wordSimilarity * queryWord.length();
                 letters += queryWord.length();

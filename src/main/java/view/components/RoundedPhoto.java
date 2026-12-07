@@ -85,7 +85,8 @@ public class RoundedPhoto extends JComponent {
             final double scale = Math.max((double) width / image.getWidth(), (double) height / image.getHeight());
             final int scaledWidth = (int) Math.ceil(image.getWidth() * scale);
             final int scaledHeight = (int) Math.ceil(image.getHeight() * scale);
-            g2.drawImage(image, (width - scaledWidth) / 2, (height - scaledHeight) / 2, scaledWidth, scaledHeight, null);
+            g2.drawImage(image, (width - scaledWidth) / 2, (height - scaledHeight) / 2,
+                    scaledWidth, scaledHeight, null);
         }
         g2.dispose();
         return result;
